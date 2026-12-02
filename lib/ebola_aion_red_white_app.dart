@@ -7,6 +7,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter_blue_plus/flutter_blue_plus.dart';
 import 'package:webview_flutter/webview_flutter.dart';
+import 'package:url_launcher/url_launcher.dart';
 import 'ebola_aion_camera_probe.dart';
 
 const Color _red = Color(0xFFE9002E);
@@ -45,7 +46,6 @@ class _ShellState extends State<_Shell> {
   DateTime? _sessionEnded;
   Timer? _ticker;
   StreamSubscription<BluetoothAdapterState>? _btListener;
-  bool _btPopupShown = false;
   final List<String> _activity = [];
   bool _tracking = true;
   Duration get _duration => (_sessionEnded ?? DateTime.now()).difference(_started);
@@ -56,36 +56,7 @@ class _ShellState extends State<_Shell> {
     });
     _event('App session started');
     _btListener = FlutterBluePlus.adapterState.listen((state) {
-      if (state != BluetoothAdapterState.on) {
-        _btPopupShown = false;
-        return;
-      }
-      if (_btPopupShown) return;
-      _btPopupShown = true;
-      WidgetsBinding.instance.addPostFrameCallback((_) {
-        if (!mounted) return;
-        showDialog<void>(context: context, builder: (dialogContext) => AlertDialog(
-          backgroundColor: const Color(0xFF1A0910),
-          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(19),
-            side: const BorderSide(color: Color(0xFF39FF73), width: 2)),
-          title: const Row(children: [Icon(Icons.bluetooth_searching,
-            color: Color(0xFF39FF73)), SizedBox(width: 9),
-            Expanded(child: Text('EBOLA AI • AUTO DEVICE TEST',
-              style: TextStyle(fontSize: 16, color: Colors.white)))]),
-          content: const Text('Bluetooth is ON. Open the Glass Command Centre to '
-            'automatically scan nearby devices. Discovery completion does not '
-            'prove Camera, Battery or Media Sync success.',
-            style: TextStyle(color: Color(0xFFC8B8C1))),
-          actions: [
-            TextButton(onPressed: () => Navigator.of(dialogContext).pop(),
-              child: const Text('LATER')),
-            FilledButton(onPressed: () {
-              Navigator.of(dialogContext).pop();
-              _openCamera();
-            }, child: const Text('RUN DEVICE TEST')),
-          ],
-        ));
-      });
+      if (state == BluetoothAdapterState.on) _event('Bluetooth available');
     }, onError: (Object error) => _event('Bluetooth status unavailable: $error'));
   }
   void _event(String message) {
@@ -120,7 +91,7 @@ class _ShellState extends State<_Shell> {
         onDashboard: () => _web('Dashboard', 'https://www.ebolascan.online/dashboard.php'),
         onService: _homeService,
         sessionDuration: _fmt(_duration),
-      ), _commercePage(), _studioPage(), _vaultPage(),
+      ), _commercePage(), _studioPage(), _healthPage(), _vaultPage(),
     ];
     return Scaffold(
       appBar: AppBar(toolbarHeight: 74, titleSpacing: 14,
@@ -141,7 +112,7 @@ class _ShellState extends State<_Shell> {
         selectedIndex: _tab,
         onDestinationSelected: (index) {
           setState(() => _tab=index);
-          _event('Opened ${['Device','EBOLAPE','Studio','Vault'][index]} tab');
+          _event('Opened ${['Device','EBOLAPE','EBOLAVERSE','Health','Vault'][index]} tab');
         },
         indicatorColor: const Color(0xFF692032),
         backgroundColor: const Color(0xFF130B12),
@@ -152,7 +123,8 @@ class _ShellState extends State<_Shell> {
           NavigationDestination(icon: Icon(Icons.storefront_outlined),
             selectedIcon: Icon(Icons.storefront), label:'EBOLAPE'),
           NavigationDestination(icon: Icon(Icons.view_in_ar_outlined),
-            selectedIcon: Icon(Icons.view_in_ar), label:'3D Studio'),
+            selectedIcon: Icon(Icons.view_in_ar), label:'Verse'),
+          NavigationDestination(icon: Icon(Icons.favorite_outline), selectedIcon: Icon(Icons.favorite), label:'Health'),
           NavigationDestination(icon: Icon(Icons.lock_outline),
             selectedIcon: Icon(Icons.lock), label:'Vault'),
         ],
@@ -166,6 +138,9 @@ class _ShellState extends State<_Shell> {
   }
 
   void _homeService(String title) {
+    if (title == 'Gallery') { _openCamera(); return; }
+    if (title == 'Health') { setState(() => _tab = 3); return; }
+    if (title == 'EBOLAVERSE') { setState(() => _tab = 2); return; }
     if (title == 'My AI Account') { _openMyAiAccount(); return; }
     const known = <String, String>{
       'EBOLAPE': 'https://www.ebolape.com',
@@ -292,9 +267,57 @@ class _ShellState extends State<_Shell> {
       onTap:()=>_web('EBOLAPE','https://www.ebolape.com')),
   ]);
 
+  Future<void> _openVerse() async {
+    // Browser-based camera AR is more compatible than an unconfigured WebView.
+    const url = 'https://www.ebolascan.online/arvrmarketplace.php';
+    try {
+      if (await launchUrl(Uri.parse(url), mode: LaunchMode.externalApplication)) return;
+    } catch (_) { /* fall back to browsing inside the app */ }
+    if (mounted) _web('EBOLAVERSE', url);
+  }
+
+  Widget _healthPage() {
+    const metrics = <(String, String, IconData)>[
+      ('Heart rate', 'bpm', Icons.favorite_outline), ('HRV RMSSD', 'ms', Icons.monitor_heart_outlined),
+      ('HRV SDNN', 'ms', Icons.show_chart), ('Oxygen saturation', 'SpO₂ %', Icons.air),
+      ('Respiratory rate', 'rpm', Icons.air), ('Systolic BP', 'mmHg', Icons.speed),
+      ('Diastolic BP', 'mmHg', Icons.speed), ('Stress index', 'index', Icons.self_improvement),
+      ('Autonomic balance', 'LF/HF', Icons.balance), ('Heart age', 'years', Icons.favorite),
+      ('Cardiac workload', 'relative', Icons.monitor_heart), ('Vascular age', 'years', Icons.timeline),
+      ('Mental stress', 'PNS/SNS', Icons.psychology), ('Wellness score', 'index', Icons.health_and_safety),
+      ('BMI estimate', 'kg/m²', Icons.accessibility_new), ('Body shape', 'estimate', Icons.accessibility),
+      ('Skin tone', 'Fitzpatrick', Icons.palette_outlined), ('Signal quality', 'index', Icons.network_check),
+      ('Driver fatigue', 'planned', Icons.nightlight_round), ('Driver alertness', 'planned', Icons.visibility_outlined),
+    ];
+    return ListView(padding: const EdgeInsets.all(16), children: [
+      const Text('EBOLA HEALTH', style: TextStyle(color: Colors.white, fontSize: 27, fontWeight: FontWeight.w900)),
+      const SizedBox(height: 6), const Text('Face Vision • Wellness dashboard', style: TextStyle(color: Color(0xFF39FF93))),
+      const SizedBox(height: 14), Container(padding: const EdgeInsets.all(18), decoration: BoxDecoration(
+        gradient: const LinearGradient(colors: [Color(0xFF132E2B), Color(0xFF221421)]), borderRadius: BorderRadius.circular(22),
+        border: Border.all(color: const Color(0xFF39FF93).withOpacity(.35))), child: const Column(children: [
+          Icon(Icons.face_retouching_natural, size: 70, color: Color(0xFF39FF93)), SizedBox(height: 10),
+          Text('Face scan', style: TextStyle(color: Colors.white, fontSize: 20, fontWeight: FontWeight.bold)),
+          Text('SDK integration pending • no health measurements available', textAlign: TextAlign.center, style: TextStyle(color: Color(0xFFCAD4D7), fontSize: 12)),
+        ])), const SizedBox(height: 18),
+      GridView.builder(shrinkWrap: true, physics: const NeverScrollableScrollPhysics(), itemCount: metrics.length,
+        gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(crossAxisCount: 2, childAspectRatio: 1.23, crossAxisSpacing: 10, mainAxisSpacing: 10),
+        itemBuilder: (_, i) { final m = metrics[i]; return Container(padding: const EdgeInsets.all(12), decoration: BoxDecoration(
+          color: const Color(0xFF151A26), borderRadius: BorderRadius.circular(18), border: Border.all(color: const Color(0xFF293A40))),
+          child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisAlignment: MainAxisAlignment.center, children: [
+            Icon(m.$3, color: const Color(0xFF39FF93), size: 23), const SizedBox(height: 5),
+            Text(m.$1, maxLines: 2, style: const TextStyle(color: Colors.white, fontSize: 13, fontWeight: FontWeight.w700)),
+            const Text('—  Not measured', style: TextStyle(color: Color(0xFFC3CDD7), fontSize: 11)),
+            Text(m.$2, style: const TextStyle(color: Color(0xFF8D9DA9), fontSize: 10)),
+          ])); }), const SizedBox(height: 12),
+      const Text('Planned indicators only. Availability depends on validated SDK, approved camera input and consent. Not for medical diagnosis or driver-safety decisions.', style: TextStyle(color: Color(0xFFB5C0CC), fontSize: 12)),
+    ]);
+  }
+
   Widget _studioPage() => ListView(padding:const EdgeInsets.all(16),children:[
-    const _SectionHeader(title:'3D VIDEO & IMAGE STUDIO',
-      subtitle:'Media gallery • AI tools • Render workspace', icon:Icons.view_in_ar),
+    const _SectionHeader(title:'EBOLAVERSE',
+      subtitle:'3D • AR • VR • XR • Intelligent shopping', icon:Icons.view_in_ar),
+    _PrimaryAction(label:'OPEN EBOLAVERSE MARKETPLACE', icon:Icons.view_in_ar, onTap:_openVerse),
+    const SizedBox(height:12),
     _GradientHero(title:'CREATE • RENDER • ORGANIZE',
       subtitle:'Use your existing EBOLA media services',icon:Icons.movie_creation_outlined),
     const SizedBox(height:14),
@@ -302,8 +325,8 @@ class _ShellState extends State<_Shell> {
       const _MiniTitle(Icons.auto_fix_high, 'STUDIO TOOLS'),
       const SizedBox(height:10),
       _ActionGrid(items:[
-        _Action('3D Workspace',Icons.view_in_ar,()=>_web('3D Workspace',
-          'https://www.ebolascan.online/3dworkspace.php')),
+        _Action('Virtual Try-On',Icons.checkroom,_openVerse),
+        _Action('3D / AR / XR',Icons.view_in_ar,_openVerse),
         _Action('Video AI',Icons.movie_filter_outlined,()=>_web('Video AI Workforce',
           'https://www.ebolascan.online/videoaiworkforce.php')),
         _Action('AI Vision',Icons.document_scanner_outlined,()=>_web('KRISHNA Vision',
@@ -319,9 +342,9 @@ class _ShellState extends State<_Shell> {
         borderRadius:BorderRadius.circular(16),border:Border.all(color:const Color(0xFFF3C5C5))),
         child:const Center(child:Column(mainAxisSize:MainAxisSize.min,children:[
           Icon(Icons.perm_media_outlined,color:_red,size:40),
-          SizedBox(height:8), Text('No imported glass media yet',
+          SizedBox(height:8), Text('Open your glass gallery',
             style:TextStyle(fontWeight:FontWeight.bold)),
-          Text('Capture and import media first',style:TextStyle(fontSize:12)),
+          Text('View local photos and videos',style:TextStyle(fontSize:12)),
         ]))),
       const SizedBox(height:9),
       _PrimaryAction(label:'OPEN GLASS MEDIA IMPORT',icon:Icons.download,

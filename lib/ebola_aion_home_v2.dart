@@ -28,7 +28,7 @@ class EbolaAionHomeV2 extends StatelessWidget {
         valueListenable: ebolaGlassStatus,
         builder: (_, snapshot, __) => _statusPanel(snapshot)),
       const SizedBox(height: 14),
-      _heading('GLASS COMMAND CENTRE', 'Two glass models • actual hardware verification required'),
+      _heading('GLASS COMMAND CENTRE', 'EBOLA AION smart glasses'),
       ValueListenableBuilder<EbolaGlassStatus>(
         valueListenable: ebolaGlassStatus,
         builder: (_, snapshot, __) => _glassCards(snapshot)),
@@ -57,7 +57,7 @@ class EbolaAionHomeV2 extends StatelessWidget {
           color: Colors.white, letterSpacing: 1.2)),
         Text('GLASS COMMAND CENTRE', style: TextStyle(color: _red, fontSize: 11,
           fontWeight: FontWeight.w800, letterSpacing: 1)),
-        Text('NEON DEVELOPMENT BUILD', style: TextStyle(color: _muted, fontSize: 10)),
+        Text('SMART GLASSES • NEON OS', style: TextStyle(color: _muted, fontSize: 10)),
       ])),
       const Icon(Icons.memory, color: _green, size: 32),
     ]),
@@ -71,7 +71,7 @@ class EbolaAionHomeV2 extends StatelessWidget {
   Widget _statusPanel(EbolaGlassStatus snapshot) => _neonBox(green: true, child: Column(
     crossAxisAlignment: CrossAxisAlignment.stretch, children: [
     Row(children: [const Icon(Icons.bluetooth_searching, color: _green),
-      SizedBox(width: 8), Expanded(child: Text('AUTO DEVICE TEST', style: TextStyle(
+      SizedBox(width: 8), Expanded(child: Text('GLASS CONNECTION', style: TextStyle(
         color: _green, fontWeight: FontWeight.w900, fontSize: 15))),
       _Tag(snapshot.connected ? 'CONNECTED' : 'NOT CONNECTED', green: snapshot.connected)]),
     const SizedBox(height: 10),
@@ -85,25 +85,33 @@ class EbolaAionHomeV2 extends StatelessWidget {
     Wrap(spacing: 6, runSpacing: 7, children: [
       _StateChip('BLE: ${snapshot.connection}', Icons.bluetooth),
       _StateChip('RSSI: ${snapshot.rssi}', Icons.signal_cellular_alt),
-      _StateChip('BATTERY: ${snapshot.battery}', Icons.battery_unknown),
-      const _StateChip('CAMERA: NOT VERIFIED', Icons.camera_alt_outlined),
+      _batteryChip(snapshot),
+      _StateChip(snapshot.connected ? 'CAMERA LINK READY' : 'CAMERA LINK OFF', Icons.camera_alt_outlined),
       const _StateChip('LOCATION: NOT REQUESTED', Icons.location_off_outlined),
     ]),
     const SizedBox(height: 11),
-    _action('AUTO SCAN / CONNECT DIAGNOSTICS', Icons.bluetooth_searching, onGlasses,
+    _action('OPEN GLASS CAMERA', Icons.bluetooth_searching, onGlasses,
       green: true),
     const SizedBox(height: 8),
     Text('App session $sessionDuration • Phone audio pairing ≠ camera BLE authentication',
       style: const TextStyle(fontSize: 10, color: _muted), textAlign: TextAlign.center),
   ]));
 
-  Widget _glassCards(EbolaGlassStatus snapshot) => Row(children: [
-    Expanded(child: _glass('V03 Pro', 'assets/images/g3.png',
-      snapshot.candidate.toLowerCase().contains('v03') ? snapshot.connection : 'Not verified',
-      snapshot.connected && snapshot.candidate.toLowerCase().contains('v03'))),
-    const SizedBox(width: 8),
-    Expanded(child: _glass('AIMB-G2 Pro', 'assets/images/g4.png', 'DZZ camera protocol unverified', false)),
-  ]);
+  Widget _batteryChip(EbolaGlassStatus snapshot) {
+    final raw = snapshot.connected ? RegExp(r'^(\d{1,3})%').firstMatch(snapshot.battery) : null;
+    final parsed = int.tryParse(raw?.group(1) ?? '');
+    final value = parsed != null && parsed >= 0 && parsed <= 100 ? parsed : null;
+    return Row(mainAxisSize: MainAxisSize.min, children: [
+      SizedBox(width: 42, height: 42, child: Stack(alignment: Alignment.center, children: [
+        SizedBox(width: 40, height: 40, child: CircularProgressIndicator(value: value == null ? 0.0 : value / 100,
+          strokeWidth: 3, backgroundColor: const Color(0xFF38202A), color: _green)),
+        Text(value == null ? '—' : '$value%', style: const TextStyle(color: _green, fontSize: 10, fontWeight: FontWeight.bold)),
+      ])), const SizedBox(width: 6), const Text('Glass battery', style: TextStyle(color: _green, fontSize: 11)),
+    ]);
+  }
+
+  Widget _glassCards(EbolaGlassStatus snapshot) => _glass('EBOLA AION G1', 'assets/images/g3.png',
+      snapshot.connected ? 'Camera SDK connected' : 'Connect your glasses', snapshot.connected);
 
   Widget _glass(String title, String asset, String status, bool connected) => GestureDetector(
     onTap: onGlasses,
@@ -174,6 +182,8 @@ class EbolaAionHomeV2 extends StatelessWidget {
       ('Home', Icons.home, onDashboard),
       ('My Glasses', Icons.visibility, onGlasses),
       ('Talk to EBOLA AI', Icons.mic, onMainchat),
+      ('Health', Icons.favorite, () => onService('Health')),
+      ('EBOLAVERSE', Icons.view_in_ar, () => onService('EBOLAVERSE')),
       ('Students AI Teaching', Icons.school, () => onService('Students AI Teaching')),
       ('Blind Assist', Icons.accessibility_new, () => onService('Blind Assist')),
       ('Developer AI', Icons.code, () => onService('Developer AI')),

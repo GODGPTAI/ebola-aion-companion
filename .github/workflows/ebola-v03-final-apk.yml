@@ -6,6 +6,8 @@ on:
     paths:
       - 'lib/**'
       - 'pubspec.yaml'
+      - 'scripts/prepare_voice_android.py'
+      - 'test/ebola_voice_commands_test.dart'
       - '.github/workflows/ebola-v03-final-apk.yml'
 jobs:
   android:
@@ -53,8 +55,12 @@ jobs:
             echo 'Android host absent in repository; generating standard Flutter Android shell for CI build'
             flutter create --platforms=android --project-name ebola_aion_companion .
           fi
+      - name: Prepare Android voice recognition
+        run: python3 scripts/prepare_voice_android.py .
       - name: Static analysis
         run: flutter analyze --no-fatal-infos --no-fatal-warnings
+      - name: Test HEY EBOLA command grammar
+        run: flutter test test/ebola_voice_commands_test.dart
       - name: Build Android debug APK
         run: |
           set -euo pipefail
