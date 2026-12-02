@@ -2,6 +2,7 @@ import 'ebola_gatt_inspector.dart';
 import 'ebola_media_preview.dart'; // EBOLA_CAMERA_MEDIA_V1
 import 'package:flutter_blue_plus/flutter_blue_plus.dart';
 import 'package:speech_to_text/speech_to_text.dart';
+import 'package:flutter_tts/flutter_tts.dart';
 import 'package:permission_handler/permission_handler.dart';
 // EBOLA AION - V03 integrated diagnostic build 2026-11-21.
 // EBOLA AION - development-only hardware camera probe.
@@ -12,13 +13,19 @@ import 'dart:convert';
 import 'dart:io';
 import 'dart:ui' as ui;
 import 'ebola_camera_transfer_guard.dart';
+import 'ebola_voice_commands.dart';
+import 'ebola_media_volume.dart';
+import 'ebola_krishna_media_send.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:moyoung_glasses_ble_plugin/moyoung_glasses_ble.dart';
 import 'package:moyoung_glasses_ble_plugin/impl/moyoung_glasses_contants.dart' as mg;
 import 'ebola_glass_status.dart';
 
 class EbolaAionCameraProbe extends StatefulWidget {
-  const EbolaAionCameraProbe({super.key});
+  const EbolaAionCameraProbe({super.key, this.active = true, this.onClose});
+  final bool active;
+  final VoidCallback? onClose;
   @override
   State<EbolaAionCameraProbe> createState() => _EbolaAionCameraProbeState();
 }
@@ -65,7 +72,29 @@ class _EbolaAionCameraProbeState extends State<EbolaAionCameraProbe> with Widget
   String _mediaStatus = 'No photos imported yet';
   // EBOLA_V03_VOICE_VIDEO_V1: local UI state, NOT device capture acknowledgement.
   final SpeechToText _speech = SpeechToText();
+  final FlutterTts _tts = FlutterTts();
+  List<LocaleName> _voiceLocales = <LocaleName>[];
+  String? _voiceLocale;
+  String get _voiceLanguageLabel {
+    final id = _voiceLocale;
+    if (id == null) return 'Phone language';
+    return EbolaVoiceCommand.languages[EbolaVoiceCommand.language(id)] ?? id;
+  }
   bool _voiceListening = false;
+  bool _voiceSessionActive = false;
+  bool _krishnaVoiceConsent = false;
+  Completer<File?>? _voicePhoto;
+  bool _voiceStarting = false;
+  bool _voiceExecuting = false;
+  bool _foreground = true;
+  int _voiceEpoch = 0;
+  bool _speechReady = false;
+  Timer? _voiceRetry;
+  Timer? _voiceEnd;
+  DateTime? _wakeUntil;
+  String _voiceStatus = 'Voice control off';
+  bool get _canListen => mounted && widget.active && _foreground && _voiceSessionActive && _connected && _cameraConsent;
+
   bool _videoCommandSent = false;
   DateTime? _aiPhotoDeadline;
   int _imageEventsReceived = 0;
@@ -94,11 +123,17 @@ class _EbolaAionCameraProbeState extends State<EbolaAionCameraProbe> with Widget
         });
       } else if (state != BluetoothAdapterState.on) {
         _autoScanRequested = false;
+        if (_voiceSessionActive) unawaited(_stopVoiceSession('Bluetooth off. Voice stopped.'));
         if (mounted) setState(() {
           _connectionPhase = 'Bluetooth off';
           _connected = false;
+          _requestedV03 = false;
+          _unverifiedSdkConnection = false;
+          _aiPhotoDeadline = null;
+          _batteryReport = 'Not queried';
+          _videoCommandSent = false;
           ebolaGlassStatus.value = ebolaGlassStatus.value.copyWith(
-            connected: false, connection: 'Bluetooth off', discoveryPercent: 0);
+            connected: false, connection: 'Bluetooth off', discoveryPercent: 0, phase: 'Bluetooth off', battery: 'Not queried');
 
         });
       }
@@ -106,8 +141,38 @@ class _EbolaAionCameraProbeState extends State<EbolaAionCameraProbe> with Widget
   }
 
   @override
+  void didUpdateWidget(covariant EbolaAionCameraProbe oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.active && !widget.active) {
+      // Keep the verified SDK event listener and gallery, not the microphone.
+      if (_voiceSessionActive) unawaited(_stopVoiceSession('Voice paused when camera closed.'));
+    }
+    if (!oldWidget.active && widget.active && !_connected && !_busy) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted && widget.active && !_connected && !_unverifiedSdkConnection) {
+          unawaited(_autoDiscover());
+        }
+      });
+    }
+  }
+
+  void _handleBack() {
+    if (_showDiagnostics) { setState(() => _showDiagnostics = false); return; }
+    if (_busy || _videoCommandSent || _voiceStarting) {
+      setState(() => _userNotice = 'Finish the current operation or stop video before leaving.');
+      return;
+    }
+    widget.onClose?.call();
+  }
+
+  @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
-    if (state != AppLifecycleState.resumed || !mounted || _busy || _connected) return;
+    _foreground = state == AppLifecycleState.resumed;
+    if (state != AppLifecycleState.resumed) {
+      if (_voiceSessionActive) unawaited(_stopVoiceSession('Voice paused when app left foreground.'));
+      return;
+    }
+    if (state != AppLifecycleState.resumed || !mounted || !widget.active || _busy || _connected) return;
     final now = DateTime.now();
     if (_lastResumedScan != null &&
         now.difference(_lastResumedScan!) < const Duration(seconds: 35)) return;
@@ -120,7 +185,7 @@ class _EbolaAionCameraProbeState extends State<EbolaAionCameraProbe> with Widget
   }
 
   Future<void> _autoDiscover() async {
-    if (_busy) return;
+    if (!mounted || !widget.active || _busy || _connected || _connectionPhase.startsWith('Connecting')) return;
     setState(() => _scanPhase = 'Initializing SDK');
     ebolaGlassStatus.value = ebolaGlassStatus.value.copyWith(
       phase: 'Initializing SDK', discoveryPercent: 10);
@@ -259,6 +324,7 @@ class _EbolaAionCameraProbeState extends State<EbolaAionCameraProbe> with Widget
             _unverifiedSdkConnection = true;
             _connectionPhase = 'SDK link exists; V03 identity not verified. Reset SDK link.';
           });
+          ebolaGlassStatus.value = ebolaGlassStatus.value.copyWith(connected: false, connection: 'Unverified SDK link', phase: 'Reset SDK link', discoveryPercent: 0, battery: 'Not queried');
           _log('Cached SDK connection not accepted as V03 without a matching request');
           return;
         }
@@ -268,13 +334,16 @@ class _EbolaAionCameraProbeState extends State<EbolaAionCameraProbe> with Widget
           if (success) { _connected = true; _unverifiedSdkConnection = false; }
           if (lost || code == mg.ConnectionState.connecting) {
             _connected = false;
-            if (lost) { _batteryReport = 'Not queried'; _requestedV03 = false; _unverifiedSdkConnection = false; }
+            if (lost) { _batteryReport = 'Not queried'; _requestedV03 = false; _unverifiedSdkConnection = false; _videoCommandSent = false; _aiPhotoDeadline = null; _scanPhase = phase; }
           }
         });
         ebolaGlassStatus.value = ebolaGlassStatus.value.copyWith(
           connected: _connected,
           connection: phase,
+          phase: phase,
+          discoveryPercent: _connected ? 100 : 0,
           battery: _connected ? _batteryReport : 'Not queried');
+        if (!_connected && _voiceSessionActive) unawaited(_stopVoiceSession('Glass disconnected. Voice stopped.'));
         _log('OEM connection state=$code phase=$phase; sdkConnected=$success');
       }, onError: (Object err) => _log('Connection stream error: $err')));
       _subscriptions.add(_device.batteryEveStm.listen((dynamic battery) {
@@ -308,6 +377,7 @@ class _EbolaAionCameraProbeState extends State<EbolaAionCameraProbe> with Widget
           return;
         }
         _aiPhotoDeadline = null;
+        final voicePhoto = _voicePhoto;
         try {
           final bytes = await image.getDisplayableData();
           final extension = EbolaCameraTransferGuard.imageExtension(bytes);
@@ -333,8 +403,10 @@ class _EbolaAionCameraProbeState extends State<EbolaAionCameraProbe> with Widget
             _importedPhotos.insert(0, file);
             _mediaStatus = 'AI photo received and decoded: ${bytes.length} bytes';
           });
+          if (voicePhoto != null && !voicePhoto.isCompleted) voicePhoto.complete(file);
           _log('AI PHOTO RECEIVED AND DECODED: ${bytes.length} bytes');
         } catch (error) {
+          if (voicePhoto != null && !voicePhoto.isCompleted) voicePhoto.complete(null);
           _log('AI photo receive failed: ${error.runtimeType}');
         }
       }, onError: (Object err) => _log('AI image stream error: $err')));
@@ -649,56 +721,259 @@ class _EbolaAionCameraProbeState extends State<EbolaAionCameraProbe> with Widget
     });
   }
 
+  Future<void> _showMicCapabilities() async {
+    if (_voiceSessionActive) await _stopVoiceSession('Voice paused for microphone settings.');
+    String description;
+    try {
+      final result = await const MethodChannel('ebola.aion/media_volume')
+          .invokeMapMethod<String, dynamic>('micCapabilities');
+      if (result == null) throw StateError('No response');
+      String available(String key) => result[key] == true ? 'Available' : 'Not reported';
+      description = 'Echo cancellation: ${available('echoCancellationAvailable')}\n'
+          'Noise suppression: ${available('noiseSuppressionAvailable')}\n'
+          'Automatic gain: ${available('automaticGainAvailable')}\n'
+          'Available inputs: ${(result['inputDevices'] as List?)?.join(', ') ?? 'Unknown'}\n\n'
+          'Availability is not proof that Android speech recognition uses these effects or the glasses microphone. '
+          'Active microphone routing and speaker isolation are not verified.';
+    } catch (_) {
+      description = 'Android microphone capability report unavailable.';
+    }
+    if (!mounted) return;
+    await showDialog<void>(context: context, builder: (ctx) => AlertDialog(
+      title: const Text('Microphone capabilities'), content: Text(description),
+      actions: [TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('Close'))]));
+  }
+
   Future<void> _voiceCommand() async {
-    if (_busy || _voiceListening) return;
-    if (!_connected || !_cameraConsent) {
-      _log('VOICE: first connect camera-capable BLE device and allow consent');
+    if (_voiceSessionActive) {
+      await _stopVoiceSession('Voice control off');
       return;
     }
+    if (!widget.active || _voiceStarting || _busy || !_connected || !_cameraConsent) return;
+    setState(() => _voiceStarting = true);
     try {
-      final available = await _speech.initialize(
-        onError: (error) {
-          _log('VOICE ERROR: $error');
-          if (mounted) setState(() => _voiceListening = false);
-        },
-        onStatus: (status) {
-          _log('VOICE STATUS: $status');
-          if (status == 'done' || status == 'notListening') {
-            if (mounted) setState(() => _voiceListening = false);
-          }
-        },
-      );
-      if (!available) { _log('VOICE recognizer unavailable on this phone'); return; }
-      if (mounted) setState(() => _voiceListening = true);
-      _log('VOICE: say take photo / start video / stop video');
-      await _speech.listen(
-        listenFor: const Duration(seconds: 12),
-        pauseFor: const Duration(seconds: 3),
-        onResult: (result) {
-          if (!result.finalResult) return;
-          final words = result.recognizedWords.toLowerCase().trim();
-          _log('VOICE heard: $words');
-          _speech.stop();
-          if (mounted) setState(() => _voiceListening = false);
-          if (words.contains('photo') || words.contains('picture') || words.contains('फोटो')) {
-            _photo();
-          } else if (words.contains('stop') && (words.contains('video') || words.contains('record')) || words.contains('वीडियो बंद')) {
-            _stopGlassVideo();
-          } else if ((words.contains('start') || words.contains('record') || words.contains('shoot')) && words.contains('video') || words.contains('वीडियो चालू')) {
-            _startGlassVideo();
-          } else if (words.contains('camera on') || words.contains('camera open')) {
-            _log('Camera ready only after BLE connect; no continuous preview API verified');
-          } else if (words.contains('led') || words.contains('light off')) {
-            _log('Hardware privacy LED is firmware-controlled; no LED override');
-          } else {
-            _log('Voice command not recognized as photo/video action');
-          }
-        },
-      );
+      final granted = await Permission.microphone.request();
+      if (!mounted) return;
+      if (!granted.isGranted) {
+        setState(() => _voiceStatus = 'Microphone permission denied.');
+        return;
+      }
+      if (!_connected || !_cameraConsent) return;
+      if (!_speechReady) {
+        _speechReady = await _speech.initialize(
+          onStatus: (status) {
+            if (!mounted || !_voiceSessionActive) return;
+            if (status == 'done' || status == 'notListening') {
+              setState(() => _voiceListening = false);
+              _scheduleVoice();
+            } else if (status == 'listening') {
+              setState(() => _voiceListening = true);
+            }
+          },
+          onError: (error) {
+            if (!mounted || !_voiceSessionActive) return;
+            setState(() => _voiceListening = false);
+            final code = error.errorMsg;
+            if (code == 'error_no_match' || code == 'error_speech_timeout') {
+              _scheduleVoice();
+            } else {
+              _log('VOICE ERROR: $code');
+              unawaited(_stopVoiceSession('Voice unavailable ($code). Check phone speech settings.'));
+            }
+          },
+        );
+      }
+      if (!mounted) return;
+      if (!_speechReady) {
+        setState(() => _voiceStatus = 'Voice recognizer unavailable. Enable Android speech services.');
+        return;
+      }
+      if (!widget.active || !_foreground || !_connected || !_cameraConsent) return;
+      final available = await _speech.locales();
+      final system = await _speech.systemLocale();
+      if (!mounted || !widget.active || !_foreground || !_connected || !_cameraConsent) return;
+      final supported = available.toList();
+      if (supported.isEmpty) {
+        setState(() => _voiceStatus = 'No speech-recognition language available on this phone.');
+        return;
+      }
+      final previous = _voiceLocale;
+      final deviceLocale = system?.localeId;
+      String? chosen = supported.any((l) => l.localeId == previous) ? previous :
+        supported.any((l) => l.localeId == deviceLocale) ? deviceLocale : null;
+      setState(() => _voiceLocales = supported);
+      // Never silently fall back to English if the phone language is unsupported.
+      if (chosen == null) {
+        chosen = await showDialog<String>(context: context, builder: (ctx) => SimpleDialog(
+          title: const Text('Choose voice language'),
+          children: supported.map((l) => SimpleDialogOption(onPressed: () => Navigator.pop(ctx, l.localeId),
+            child: Text(l.name))).toList(),
+        ));
+      }
+      if (!mounted || !widget.active || !_foreground || !_connected || !_cameraConsent || chosen == null) return;
+      setState(() { _voiceLocale = chosen; _voiceSessionActive = true; _voiceStatus = 'HEY EBOLA • $_voiceLanguageLabel'; });
+      _voiceEnd?.cancel();
+      _voiceEnd = Timer(const Duration(minutes: 5), () => unawaited(_stopVoiceSession('Voice session ended.')));
+      _scheduleVoice(const Duration(milliseconds: 500));
     } catch (error) {
-      _log('VOICE COMMAND FAILED: $error');
-      if (mounted) setState(() => _voiceListening = false);
+      if (mounted) setState(() => _voiceStatus = 'Voice could not start. Check microphone and speech service.');
+      _log('VOICE COMMAND FAILED: ${error.runtimeType}');
+    } finally {
+      if (mounted) setState(() => _voiceStarting = false);
     }
+  }
+
+  void _scheduleVoice([Duration delay = const Duration(milliseconds: 1400)]) {
+    _voiceRetry?.cancel();
+    if (!_canListen || _voiceExecuting) return;
+    final epoch = _voiceEpoch;
+    _voiceRetry = Timer(delay, () {
+      if (_canListen && epoch == _voiceEpoch) unawaited(_listenVoice(epoch));
+    });
+  }
+
+  Future<void> _listenVoice(int epoch) async {
+    if (!_canListen || epoch != _voiceEpoch || _voiceExecuting || _voiceListening || _speech.isListening) return;
+    if (_busy) { _scheduleVoice(); return; }
+    try {
+      await _speech.listen(localeId: _voiceLocale, listenFor: const Duration(seconds: 12), pauseFor: const Duration(seconds: 3),
+        onResult: (result) {
+          if (!result.finalResult || !_canListen || epoch != _voiceEpoch || _voiceExecuting) return;
+          unawaited(_handleVoice(result.recognizedWords, epoch));
+        });
+    } catch (error) {
+      if (_canListen && epoch == _voiceEpoch) await _stopVoiceSession('Voice service failed. Please retry.');
+    }
+  }
+
+  Future<void> _handleVoice(String words, int epoch) async {
+    if (!_canListen || _voiceExecuting || _busy || epoch != _voiceEpoch) return;
+    final awake = _wakeUntil?.isAfter(DateTime.now()) ?? false;
+    final action = EbolaVoiceCommand.parse(words, awake: awake, locale: _voiceLocale ?? '');
+    final question = action == null && _krishnaVoiceConsent
+        ? EbolaVoiceCommand.relayText(words) : null;
+    if (action == null && question == null) return;
+    setState(() => _voiceExecuting = true);
+    _voiceRetry?.cancel();
+    try {
+      await _speech.stop();
+      if (!_canListen || epoch != _voiceEpoch) return;
+      if (mounted) setState(() => _voiceListening = false);
+      if (action == EbolaVoiceAction.wake) {
+        await _speakVoice(action, epoch);
+        if (_canListen && epoch == _voiceEpoch) {
+          _wakeUntil = DateTime.now().add(const Duration(seconds: 8));
+        }
+        return;
+      }
+      _wakeUntil = null;
+      if (question != null) {
+        await _relayVoiceQuestion(question, epoch);
+        return;
+      }
+      if (action == null) return;
+      switch (action) {
+        case EbolaVoiceAction.photo:
+          if (!_videoCommandSent) { await _speakVoice(action, epoch); if (_canListen && epoch == _voiceEpoch) await _photoAi(); }
+          break;
+        case EbolaVoiceAction.startVideo:
+          if (!_videoCommandSent) { await _speakVoice(action, epoch); if (_canListen && epoch == _voiceEpoch) await _startGlassVideo(); }
+          break;
+        case EbolaVoiceAction.stopVideo:
+          if (_videoCommandSent) { await _stopGlassVideo(); if (_canListen && epoch == _voiceEpoch) await _speakVoice(action, epoch); }
+          break;
+        case EbolaVoiceAction.syncMedia:
+          if (!_videoCommandSent) { await _speakVoice(action, epoch); if (_canListen && epoch == _voiceEpoch) await _importMedia(); }
+          break;
+        case EbolaVoiceAction.stopListening:
+          await _speakVoice(action, epoch);
+          if (_canListen && epoch == _voiceEpoch) await _stopVoiceSession('Voice control off');
+          break;
+        case EbolaVoiceAction.wake: break;
+      }
+    } catch (error) {
+      if (_canListen && epoch == _voiceEpoch) {
+        _log('VOICE COMMAND FAILED: ${error.runtimeType}');
+        await _stopVoiceSession('Voice command interrupted. Try again.');
+      }
+    } finally {
+      if (mounted) setState(() => _voiceExecuting = false);
+      if (_canListen && epoch == _voiceEpoch) _scheduleVoice();
+    }
+  }
+
+  Future<void> _relayVoiceQuestion(String question, int epoch) async {
+    if (!_canListen || !_krishnaVoiceConsent || epoch != _voiceEpoch) return;
+    File? photo;
+    if (EbolaVoiceCommand.photoQuestion(question)) {
+      // OEM SDK has no capture request ID. Serialize the direct image request
+      // and refuse to use an older gallery file or an existing pending capture.
+      if (_videoCommandSent || (_aiPhotoDeadline?.isAfter(DateTime.now()) ?? false) || _voicePhoto != null) {
+        setState(() => _voiceStatus = 'Camera busy. Try the voice request again.');
+        return;
+      }
+      final waiter = Completer<File?>();
+      _voicePhoto = waiter;
+      try {
+        await _photoAi();
+        photo = await waiter.future.timeout(const Duration(seconds: 45), onTimeout: () => null);
+      } finally {
+        _voicePhoto = null;
+      }
+      if (photo == null) {
+        if (mounted) setState(() => _voiceStatus = 'No decoded glass photo received. Nothing sent.');
+        return;
+      }
+    }
+    if (!_canListen || !_krishnaVoiceConsent || epoch != _voiceEpoch) return;
+    final locale = _voiceLocale ?? '';
+    // Stop recognition before opening the AI page: no self-trigger from replies.
+    await _stopVoiceSession('KRISHNA voice request • microphone paused');
+    if (!mounted || !_foreground || !_connected || !_cameraConsent || !_krishnaVoiceConsent) return;
+    await Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) =>
+      EbolaKrishnaMediaSend(file: photo, isVideo: false, voicePrompt: question, voiceLocale: locale)));
+  }
+
+  Future<void> _speakVoice(EbolaVoiceAction action, int epoch) async {
+    final locale = _voiceLocale;
+    if (locale == null || !_canListen || epoch != _voiceEpoch) return;
+    final reply = EbolaVoiceCommand.reply(action, locale);
+    if (reply == null) return;
+    setState(() => _voiceStatus = reply);
+    try {
+      final tag = locale.replaceAll('_', '-');
+      if (await _tts.isLanguageAvailable(tag) != true) return;
+      if (!_canListen || epoch != _voiceEpoch) return;
+      final result = await _tts.setLanguage(tag);
+      if (result != 1 && result != true) return;
+      await _tts.awaitSpeakCompletion(true);
+      if (!_canListen || epoch != _voiceEpoch) return;
+      await _tts.speak(reply).timeout(const Duration(seconds: 12));
+    } catch (_) {
+      // A missing or failed matching voice never triggers an English fallback.
+      try { await _tts.stop(); } catch (_) {}
+      _log('Matching speech reply unavailable; localized text retained.');
+    }
+  }
+
+  Future<void> _stopVoiceSession(String status) async {
+    _voiceEpoch++;
+    final pending = _voicePhoto;
+    if (pending != null && !pending.isCompleted) pending.complete(null);
+    _voiceRetry?.cancel(); _voiceEnd?.cancel(); _wakeUntil = null;
+    if (mounted) setState(() { _voiceSessionActive = false; _voiceListening = false; _voiceStatus = status; });
+    try { await _speech.cancel(); } catch (_) {}
+    try { await _tts.stop(); } catch (_) {}
+  }
+
+  void _setCameraConsent(bool value) {
+    setState(() { _cameraConsent = value; if (!value) _krishnaVoiceConsent = false; });
+    if (!value && _voiceSessionActive) unawaited(_stopVoiceSession('Camera consent revoked. Voice stopped.'));
+  }
+
+  void _openMedia(File file, bool video) {
+    if (_voiceSessionActive) unawaited(_stopVoiceSession('Voice paused for media preview.'));
+    Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => EbolaMediaPreview(file: file, isVideo: video)));
   }
   Future<void> _refreshGlassBattery() async {
     await _run('Read glass battery', () async {
@@ -736,6 +1011,7 @@ class _EbolaAionCameraProbeState extends State<EbolaAionCameraProbe> with Widget
       if (!_connected || !_cameraConsent) {
         throw StateError('Connect glasses and enable camera consent first');
       }
+      if (_aiPhotoDeadline?.isAfter(DateTime.now()) == true) throw StateError('AI photo already pending');
       _aiPhotoDeadline = DateTime.now().add(const Duration(seconds: 45));
       try {
         await _device.takePhoto(photoMode: 1);
@@ -797,15 +1073,12 @@ class _EbolaAionCameraProbeState extends State<EbolaAionCameraProbe> with Widget
         videos.sort((a, b) => b.statSync().modified.compareTo(a.statSync().modified));
         if (mounted) {
           setState(() {
-            _importedPhotos
-              ..clear()
-              ..addAll(photos);
-            _importedVideos
-              ..clear()
-              ..addAll(videos);
+            // Preserve earlier imports, including the directly received AI photo.
+            _importedPhotos.insertAll(0, photos);
+            _importedVideos.insertAll(0, videos);
             _mediaStatus = photos.isEmpty && videos.isEmpty
                 ? 'Transfer finished; no nonempty supported photo/video files found'
-                : '${photos.length} photo(s), ${videos.length} video(s) found in local app cache';
+                : '${_importedPhotos.length} photo(s), ${_importedVideos.length} video(s) in this app session';
           });
         }
         _log('LOCAL MEDIA FILES PRESENT: photos=${photos.length}, videos=${videos.length}; decoding not yet guaranteed');
@@ -822,7 +1095,10 @@ class _EbolaAionCameraProbeState extends State<EbolaAionCameraProbe> with Widget
   @override
   void dispose() {
     WidgetsBinding.instance.removeObserver(this);
+    _voiceEpoch++; _voiceRetry?.cancel(); _voiceEnd?.cancel();
+    _voiceSessionActive = false;
     _speech.cancel();
+    _tts.stop();
     _adapterWatch?.cancel();
     for (final subscription in _subscriptions) { subscription.cancel(); }
     super.dispose();
@@ -889,8 +1165,7 @@ class _EbolaAionCameraProbeState extends State<EbolaAionCameraProbe> with Widget
           crossAxisCount: 3, mainAxisSpacing: 8, crossAxisSpacing: 8), itemBuilder: (context, i) {
           final item = media[i];
           return Material(color: _panel, borderRadius: BorderRadius.circular(14), clipBehavior: Clip.antiAlias,
-            child: InkWell(onTap: () => Navigator.of(context).push(MaterialPageRoute<void>(
-              builder: (_) => EbolaMediaPreview(file: item.$1, isVideo: item.$2))),
+            child: InkWell(onTap: () => _openMedia(item.$1, item.$2),
               child: Stack(fit: StackFit.expand, children: [
                 if (item.$2) const Center(child: Icon(Icons.play_circle_fill, color: _neon, size: 38))
                 else Image.file(item.$1, fit: BoxFit.cover, cacheWidth: 360,
@@ -908,14 +1183,24 @@ class _EbolaAionCameraProbeState extends State<EbolaAionCameraProbe> with Widget
 
   @override
   Widget build(BuildContext context) {
+    return PopScope(
+      canPop: widget.onClose == null || !widget.active,
+      onPopInvokedWithResult: (didPop, _) {
+        if (!didPop && widget.active && widget.onClose != null) _handleBack();
+      },
+      child: _cameraBody(context),
+    );
+  }
+
+  Widget _cameraBody(BuildContext context) {
     if (_showDiagnostics) return _diagnosticScreen(context);
-    final canCapture = !_busy && _connected && _cameraConsent;
+    final canCapture = !_busy && !_voiceExecuting && _connected && _cameraConsent;
     return Theme(data: ThemeData(useMaterial3: true, brightness: Brightness.dark,
       scaffoldBackgroundColor: _night, colorScheme: ColorScheme.fromSeed(seedColor: _neon, brightness: Brightness.dark),
       appBarTheme: const AppBarTheme(backgroundColor: _night, foregroundColor: Colors.white)),
-      child: Scaffold(appBar: AppBar(title: const Text('EBOLA AION'), actions: [
+      child: Scaffold(appBar: AppBar(leading: widget.onClose == null ? null : IconButton(icon: const Icon(Icons.arrow_back), onPressed: _handleBack), title: const Text('EBOLAVERSE'), actions: [
         IconButton(tooltip: 'Device support', icon: const Icon(Icons.settings_outlined),
-          onPressed: () => setState(() => _showDiagnostics = true)),
+          onPressed: () { if (_voiceSessionActive) unawaited(_stopVoiceSession('Voice paused for support.')); setState(() => _showDiagnostics = true); }),
       ]), body: ListView(padding: const EdgeInsets.fromLTRB(16, 10, 16, 28), children: [
         Container(padding: const EdgeInsets.all(18), decoration: BoxDecoration(
           gradient: const LinearGradient(colors: [Color(0xFF18282A), Color(0xFF151421)], begin: Alignment.topLeft, end: Alignment.bottomRight),
@@ -926,20 +1211,51 @@ class _EbolaAionCameraProbeState extends State<EbolaAionCameraProbe> with Widget
                 Expanded(child: Text(_connected ? 'Connected' : 'Not connected', style: TextStyle(color: _connected ? _neon : _muted, fontWeight: FontWeight.bold)))]),
               const SizedBox(height: 4), Text(_connected ? 'Camera link • ready for consent' : _scanPhase, style: const TextStyle(color: _muted, fontSize: 12)),
             ])), _batteryRing()]),
-            const SizedBox(height: 12), Image.asset('assets/images/g3.png', height: 120, fit: BoxFit.contain,
-              errorBuilder: (_, __, ___) => const Icon(Icons.visibility, color: _neon, size: 80)),
-            if (!_connected) FilledButton.icon(onPressed: _busy || _connectionPhase.startsWith('Connecting') ? null : _autoDiscover,
+            const SizedBox(height: 12),
+            Row(children: [
+              const SizedBox(width: 62),
+              Expanded(child: Image.asset('assets/images/g3.png', height: 120, fit: BoxFit.contain,
+                errorBuilder: (_, __, ___) => const Icon(Icons.visibility, color: _neon, size: 80))),
+              EbolaMediaVolume(active: widget.active),
+            ]),
+            const Text('Media volume • Bluetooth audio or phone speaker', style: TextStyle(color: _muted, fontSize: 10)),
+            if (!_connected && _unverifiedSdkConnection)
+              OutlinedButton(onPressed: _busy ? null : _resetSdkLink, child: const Text('Reset SDK link')),
+            if (!_connected && !_unverifiedSdkConnection) FilledButton.icon(onPressed: _busy || _connectionPhase.startsWith('Connecting') ? null : _autoDiscover,
               icon: const Icon(Icons.bluetooth_searching), label: const Text('Connect glasses')),
             if (_connected) TextButton.icon(onPressed: _busy ? null : _refreshGlassBattery, icon: const Icon(Icons.refresh, size: 16), label: const Text('Refresh battery')),
           ])),
         const SizedBox(height: 12), SwitchListTile(contentPadding: const EdgeInsets.symmetric(horizontal: 4),
           title: const Text('Allow camera & media'), subtitle: const Text('Your permission is required for this session', style: TextStyle(fontSize: 11)),
-          value: _cameraConsent, onChanged: _busy || _videoCommandSent ? null : (value) => setState(() => _cameraConsent = value)),
+          value: _cameraConsent, onChanged: _busy || _videoCommandSent ? null : _setCameraConsent),
         Row(children: [_captureTile('Photo', Icons.camera_alt_outlined, canCapture ? _photo : null),
           _captureTile('AI photo', Icons.auto_awesome, canCapture ? _photoAi : null),
           _captureTile(_videoCommandSent ? 'Stop video' : 'Video', _videoCommandSent ? Icons.stop_circle_outlined : Icons.videocam_outlined,
             canCapture ? (_videoCommandSent ? _stopGlassVideo : _startGlassVideo) : null),
-          _captureTile('Voice', Icons.mic_none, canCapture ? _voiceCommand : null)]),
+          _captureTile(_voiceSessionActive ? 'Voice on' : 'Voice', Icons.mic_none, canCapture ? _voiceCommand : null)]),
+        const SizedBox(height: 8), SwitchListTile(contentPadding: const EdgeInsets.symmetric(horizontal: 4),
+          title: const Text('HEY EBOLA • Hands-free'), subtitle: Text(!_connected ? 'Connect glasses first' : !_cameraConsent ? 'Enable camera & media first' : _voiceStatus),
+          value: _voiceSessionActive, onChanged: (_voiceStarting || (!canCapture && !_voiceSessionActive)) ? null : (_) => _voiceCommand()),
+        SwitchListTile(contentPadding: const EdgeInsets.symmetric(horizontal: 4),
+          title: const Text('KRISHNA • voice auto-send'),
+          subtitle: const Text('Explicit HEY EBOLA questions only. Sends text or requested glass photo to signed-in KRISHNA using normal credits. No background uploads.'),
+          value: _krishnaVoiceConsent,
+          onChanged: _cameraConsent && !_voiceExecuting ? (value) => setState(() => _krishnaVoiceConsent = value) : null),
+        ListTile(leading: const Icon(Icons.graphic_eq), title: const Text('Microphone capabilities'),
+          subtitle: const Text('Available inputs • noise and echo support'), onTap: _showMicCapabilities),
+        if (_voiceLocales.isNotEmpty) ListTile(
+          title: const Text('Voice language'), subtitle: Text(_voiceLanguageLabel),
+          trailing: const Icon(Icons.language),
+          onTap: _voiceSessionActive || _voiceStarting ? null : () async {
+            final selected = await showDialog<String>(context: context, builder: (ctx) => SimpleDialog(
+              title: const Text('Choose voice language'),
+              children: _voiceLocales.map((l) => SimpleDialogOption(
+                onPressed: () => Navigator.pop(ctx, l.localeId), child: Text(l.name))).toList()));
+            if (mounted && selected != null) setState(() => _voiceLocale = selected);
+          },
+        ),
+        if (_voiceSessionActive) Text(_voiceListening ? 'Microphone listening • 5 minute session' : 'Waiting for next voice command', style: const TextStyle(color: _neon)),
+        const Text('Enable once; keep this screen open. Phone speech service may process audio. No background listening. Commands use the selected available language. KRISHNA voice auto-send requires separate permission. Listening pauses during replies.', style: TextStyle(color: _muted, fontSize: 11)),
         const SizedBox(height: 12),
         SizedBox(width: double.infinity, child: FilledButton.icon(onPressed: canCapture && !_videoCommandSent ? _importMedia : null,
           icon: const Icon(Icons.cloud_download_outlined), label: Text(_busy ? 'Working…' : 'Sync glass media'))),
@@ -1009,7 +1325,7 @@ class _EbolaAionCameraProbeState extends State<EbolaAionCameraProbe> with Widget
               style: TextStyle(color: Color(0xFF555555), fontSize: 11)),
           ]))),
         SwitchListTile(title: const Text('Allow camera test for this session'),
-          value: _cameraConsent, onChanged: (value) => setState(() => _cameraConsent = value)),
+          value: _cameraConsent, onChanged: _setCameraConsent),
         FilledButton(onPressed: _busy || _ready ? null : _initialize, child: const Text('1. Initialize Device SDK')),
         FilledButton(onPressed: _busy || !_ready || _connected || _connectionPhase.startsWith('Connecting') ? null : _scan, child: const Text('2. Find Glasses')),
         DropdownButton<String>(isExpanded: true,
@@ -1092,16 +1408,14 @@ class _EbolaAionCameraProbeState extends State<EbolaAionCameraProbe> with Widget
             leading: const Icon(Icons.photo),
             title: Text(photo.uri.pathSegments.last),
             subtitle: const Text('Local photo · tap to preview'),
-            onTap: () => Navigator.of(context).push(MaterialPageRoute<void>(
-              builder: (_) => EbolaMediaPreview(file: photo, isVideo: false))),
+            onTap: () => _openMedia(photo, false),
           )),
         for (final video in _importedVideos.take(20))
           Card(child: ListTile(
             leading: const Icon(Icons.videocam),
             title: Text(video.uri.pathSegments.last),
             subtitle: const Text('Local video · tap to play'),
-            onTap: () => Navigator.of(context).push(MaterialPageRoute<void>(
-              builder: (_) => EbolaMediaPreview(file: video, isVideo: true))),
+            onTap: () => _openMedia(video, true),
           )),
         FilledButton(onPressed: _busy || !_connected || !_cameraConsent ? null : _voiceCommand,
           child: Text(_voiceListening ? 'VOICE LISTENING...' : 'VOICE: TAKE PHOTO / START VIDEO / STOP VIDEO')),

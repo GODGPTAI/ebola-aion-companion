@@ -7,7 +7,10 @@ on:
       - 'lib/**'
       - 'pubspec.yaml'
       - 'scripts/prepare_voice_android.py'
+      - 'scripts/prepare_brand_audio_android.py'
+      - 'assets/images/EBOLA.png'
       - 'test/ebola_voice_commands_test.dart'
+      - 'test/ebola_media_volume_test.dart'
       - '.github/workflows/ebola-v03-final-apk.yml'
 jobs:
   android:
@@ -57,10 +60,12 @@ jobs:
           fi
       - name: Prepare Android voice recognition
         run: python3 scripts/prepare_voice_android.py .
+      - name: Prepare EBOLA launcher and media volume
+        run: python3 scripts/prepare_brand_audio_android.py .
       - name: Static analysis
         run: flutter analyze --no-fatal-infos --no-fatal-warnings
       - name: Test HEY EBOLA command grammar
-        run: flutter test test/ebola_voice_commands_test.dart
+        run: flutter test test/ebola_voice_commands_test.dart test/ebola_media_volume_test.dart test/ebola_voice_relay_test.dart
       - name: Build Android debug APK
         run: |
           set -euo pipefail

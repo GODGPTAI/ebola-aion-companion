@@ -15,7 +15,7 @@ class EbolaApp extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => MaterialApp(
-        title: 'EBOLA AION',
+        title: 'EBOLAVERSE',
         debugShowCheckedModeBanner: false,
         theme: ThemeData(
           useMaterial3: true,
@@ -127,7 +127,7 @@ class _CompanionHomeState extends State<CompanionHome> {
           Image.asset('assets/images/EBOLA.png', height: 39, width: 39),
           const SizedBox(width: 9),
           const Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Text('EBOLA AION', style: TextStyle(fontSize: 18, fontWeight: FontWeight.w900)),
+            Text('EBOLAVERSE', style: TextStyle(fontSize: 18, fontWeight: FontWeight.w900)),
             Text('SMART WEARABLE OS', style: TextStyle(fontSize: 10, letterSpacing: 1.2)),
           ]),
         ]),

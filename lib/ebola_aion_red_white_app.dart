@@ -22,7 +22,7 @@ class EbolaAionRedWhiteApp extends StatelessWidget {
   @override
   Widget build(BuildContext context) => MaterialApp(
     debugShowCheckedModeBanner: false,
-    title: 'EBOLA AI | Glass Command Centre',
+    title: 'EBOLAVERSE',
     theme: ThemeData(
       useMaterial3: true,
       scaffoldBackgroundColor: _paper,
@@ -42,6 +42,8 @@ class _Shell extends StatefulWidget {
 
 class _ShellState extends State<_Shell> {
   int _tab = 0;
+  bool _cameraOpened = false;
+  bool _cameraVisible = false;
   final DateTime _started = DateTime.now();
   DateTime? _sessionEnded;
   Timer? _ticker;
@@ -75,8 +77,7 @@ class _ShellState extends State<_Shell> {
   }
   void _openCamera() {
     _event('Opened native glasses camera controls');
-    Navigator.of(context).push(MaterialPageRoute<void>(
-      builder: (_) => const EbolaAionCameraProbe()));
+    setState(() { _cameraOpened = true; _cameraVisible = true; });
   }
   void _web(String title, String url) {
     _event('Opened $title');
@@ -93,12 +94,12 @@ class _ShellState extends State<_Shell> {
         sessionDuration: _fmt(_duration),
       ), _commercePage(), _studioPage(), _healthPage(), _vaultPage(),
     ];
-    return Scaffold(
+    final dashboard = Scaffold(
       appBar: AppBar(toolbarHeight: 74, titleSpacing: 14,
         title: const Row(children: [
           _RoundBrand(), SizedBox(width: 12),
           Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start,
-            children: [Text('EBOLA AI', style: TextStyle(fontSize: 21,
+            children: [Text('EBOLAVERSE', style: TextStyle(fontSize: 21,
               fontWeight: FontWeight.w900, letterSpacing: .4)),
               Text('NEON GLASS OS • EBOLAPE', style: TextStyle(fontSize: 10,
                 letterSpacing: 1.4))])),
@@ -130,6 +131,15 @@ class _ShellState extends State<_Shell> {
         ],
       ),
     );
+    // A single SDK owner survives navigation within the app session.
+    return IndexedStack(index: _cameraVisible ? 1 : 0, children: [
+      dashboard,
+      if (_cameraOpened)
+        EbolaAionCameraProbe(active: _cameraVisible,
+          onClose: () => setState(() => _cameraVisible = false))
+      else
+        const SizedBox.shrink(),
+    ]);
   }
 
   void _openMyAiAccount() {

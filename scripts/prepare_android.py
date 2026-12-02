@@ -59,10 +59,10 @@ for _density in ('mdpi','hdpi','xhdpi','xxhdpi','xxxhdpi'):
     else:
         print('WARNING: launcher icon missing', _source)
 _content = manifest.read_text(encoding='utf-8')
-_content = re.sub(r'android:label="[^"]*"', 'android:label="EBOLA AI"', _content, count=1)
+_content = re.sub(r'android:label="[^"]*"', 'android:label="EBOLAVERSE"', _content, count=1)
 manifest.write_text(_content,encoding='utf-8')
 ET.parse(manifest)
-print('PASS EBOLA AI launcher label and original-logo icon preparation')
+print('PASS EBOLAVERSE launcher label and original-logo icon preparation')
 
 
 # EBOLA_V03_ANDROID_POSTPREP_V1: reassert BLE manifest/minSdk requirements

@@ -1,6 +1,7 @@
 import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:video_player/video_player.dart';
+import 'ebola_krishna_media_send.dart';
 
 /// Local-only playback of an imported glass media file. This widget never
 /// uploads media, initiates capture, or sends a BLE write.
@@ -48,7 +49,13 @@ class _EbolaMediaPreviewState extends State<EbolaMediaPreview> {
     return Scaffold(
       appBar: AppBar(title: Text(widget.isVideo ? 'Glass Video' : 'Glass Photo'),
           backgroundColor: const Color(0xFF151A26), foregroundColor: Colors.white,
-          actions: [if (!widget.isVideo) IconButton(tooltip: 'Rotate photo', icon: const Icon(Icons.rotate_right),
+          actions: [IconButton(tooltip: 'Send glass media to KRISHNA', icon: const Icon(Icons.auto_awesome),
+            onPressed: () async {
+              await _player?.pause();
+              if (!context.mounted) return;
+              Navigator.of(context).push(MaterialPageRoute<void>(
+                builder: (_) => EbolaKrishnaMediaSend(file: widget.file, isVideo: widget.isVideo)));
+            }), if (!widget.isVideo) IconButton(tooltip: 'Rotate photo', icon: const Icon(Icons.rotate_right),
             onPressed: () => setState(() => _quarterTurns = (_quarterTurns + 1) % 4))]),
       backgroundColor: const Color(0xFF090B12),
       body: Center(child: Padding(

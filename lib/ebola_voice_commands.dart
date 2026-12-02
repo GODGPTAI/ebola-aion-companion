@@ -12,7 +12,7 @@ class EbolaVoiceCommand {
   static String language(String locale) => locale.toLowerCase().split(RegExp('[-_]')).first;
   // Photo / start video / stop video / sync / stop listening.
   static const _phrases = <String,List<List<String>>>{
-    'en': [['photo','take photo','take a photo','shoot photo','take picture','take a picture'],['start video','shoot video','record video','start recording'],['stop video','stop recording'],['sync media','download media','sync photos'],['stop listening']],
+    'en': [['photo','take photo','take a photo','shoot photo','take picture','take a picture','photo lo'],['start video','shoot video','record video','start recording','video shuru karo'],['stop video','stop recording','video band karo'],['sync media','download media','sync photos'],['stop listening']],
     'hi': [['फोटो लो','फोटो खींचो','फोटो'],['वीडियो चालू करो','वीडियो शुरू करो'],['वीडियो बंद करो','वीडियो बंद'],['मीडिया डाउनलोड करो','फोटो डाउनलोड करो'],['सुनना बंद करो']],
     'bn': [['ছবি তোলো','ছবি তুলো','ফটো তোলো'],['ভিডিও শুরু করো','ভিডিও চালু করো'],['ভিডিও বন্ধ করো'],['মিডিয়া ডাউনলোড করো'],['শোনা বন্ধ করো']],
     'ta': [['படம் எடு','புகைப்படம் எடு'],['வீடியோ தொடங்கு'],['வீடியோ நிறுத்து'],['மீடியா பதிவிறக்கு'],['கேட்பதை நிறுத்து']],
@@ -41,6 +41,19 @@ class EbolaVoiceCommand {
   };
   static const _actions = [EbolaVoiceAction.photo,EbolaVoiceAction.startVideo,EbolaVoiceAction.stopVideo,EbolaVoiceAction.syncMedia,EbolaVoiceAction.stopListening];
   static String? reply(EbolaVoiceAction action, String locale) => _replies[language(locale)]?[action.index];
+
+  // Arbitrary requests require a fresh, anchored wake phrase, not a loose
+  // match in background speech. Preserve the original text for AI routing.
+  static String? relayText(String input) {
+    final match = RegExp(r'^(?:hey ebola|hey e bola|हे इबोला|हेय इबोला|हे एबोला|হেই ইবোলা|হে ইবোলা|ஹே எபோலா|హే ఎబోలా|હે ઇબોલા|ہے ایبولا|ہی ایبولا|هاي إيبولا|هي إيبولا)(?:[ ,.!?;:।،؟！]+|$)', caseSensitive: false).firstMatch(input.trim());
+    if (match == null) return null;
+    final text = input.trim().substring(match.end).trim();
+    return text.isEmpty || text.length > 1800 ? null : text;
+  }
+
+  static bool photoQuestion(String text) => RegExp(
+    r'^(?:take (?:a )?(?:photo|picture) and |photo lo aur |फोटो (?:लो|खींचो) और |(?:ছবি তোলো|ছবি তুলো) আর )\S',
+    caseSensitive: false).hasMatch(text.trim());
 
   static EbolaVoiceAction? parse(String input, {bool awake = false, String locale = 'en'}) {
     var words = input.toLowerCase().trim().replaceAll(RegExp(r'[,!.?;:।،؟！]'), ' ').replaceAll(RegExp(r'\s+'), ' ').trim();

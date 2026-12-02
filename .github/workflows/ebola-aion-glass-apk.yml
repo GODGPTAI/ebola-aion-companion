@@ -64,6 +64,8 @@ jobs:
 
       - name: Prepare Android voice recognition
         run: python3 scripts/prepare_voice_android.py .
+      - name: Prepare EBOLA launcher and media volume
+        run: python3 scripts/prepare_brand_audio_android.py .
       - name: Resolve and analyze
         run: |
           flutter pub get
@@ -76,6 +78,9 @@ jobs:
             lib/ebola_aion_red_white_app.dart \
             lib/ebola_aion_home_v2.dart \
             lib/ebola_my_ai_account_screen.dart
+
+      - name: Verify volume widget and voice grammar
+        run: flutter test test/ebola_voice_commands_test.dart test/ebola_media_volume_test.dart test/ebola_voice_relay_test.dart
 
       # =====================================================
       # V03 PRO - MOYOUNG SDK CONNECTION INSPECTION

@@ -53,7 +53,7 @@ class EbolaAionHomeV2 extends StatelessWidget {
         fit: BoxFit.contain, errorBuilder: (_, __, ___) => const Icon(Icons.auto_awesome, color: _red, size: 50)),
       const SizedBox(width: 10),
       const Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        Text('EBOLA AI', style: TextStyle(fontSize: 29, fontWeight: FontWeight.w900,
+        Text('EBOLAVERSE', style: TextStyle(fontSize: 29, fontWeight: FontWeight.w900,
           color: Colors.white, letterSpacing: 1.2)),
         Text('GLASS COMMAND CENTRE', style: TextStyle(color: _red, fontSize: 11,
           fontWeight: FontWeight.w800, letterSpacing: 1)),
