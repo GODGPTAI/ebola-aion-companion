@@ -21,6 +21,9 @@ class VoiceUi(unittest.TestCase):
   self.assertIn('_tts.isLanguageAvailable(tag) != true',s)
   self.assertIn('await _tts.stop()',s)
   self.assertIn('android.intent.action.TTS_SERVICE',(r/'scripts/prepare_voice_android.py').read_text())
+ def test_wake_reply_uses_nonnullable_enum(self):
+  s=(r/'lib/ebola_aion_camera_probe.dart').read_text()
+  self.assertRegex(s,r'if \(action == EbolaVoiceAction\.wake\) \{\s*await _speakVoice\(EbolaVoiceAction\.wake, epoch\);')
  def test_manifest_visibility(self):
   self.assertIn('android.speech.RecognitionService',(r/'scripts/prepare_voice_android.py').read_text() if (r/'scripts/prepare_voice_android.py').exists() else '')
 if __name__=='__main__':unittest.main()

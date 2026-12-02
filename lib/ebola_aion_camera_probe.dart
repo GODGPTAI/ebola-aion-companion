@@ -860,7 +860,7 @@ class _EbolaAionCameraProbeState extends State<EbolaAionCameraProbe> with Widget
       if (!_canListen || epoch != _voiceEpoch) return;
       if (mounted) setState(() => _voiceListening = false);
       if (action == EbolaVoiceAction.wake) {
-        await _speakVoice(action, epoch);
+        await _speakVoice(EbolaVoiceAction.wake, epoch);
         if (_canListen && epoch == _voiceEpoch) {
           _wakeUntil = DateTime.now().add(const Duration(seconds: 8));
         }
