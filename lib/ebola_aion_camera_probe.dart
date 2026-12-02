@@ -10,6 +10,8 @@ import 'package:permission_handler/permission_handler.dart';
 import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
+import 'dart:ui' as ui;
+import 'ebola_camera_transfer_guard.dart';
 import 'package:flutter/material.dart';
 import 'package:moyoung_glasses_ble_plugin/moyoung_glasses_ble.dart';
 import 'package:moyoung_glasses_ble_plugin/impl/moyoung_glasses_contants.dart' as mg;
@@ -41,6 +43,13 @@ class _EbolaAionCameraProbeState extends State<EbolaAionCameraProbe> with Widget
   String? _selected;
   bool _ready = false;
   bool _connected = false;
+  bool _requestedV03 = false;
+  bool _unverifiedSdkConnection = false;
+
+  bool _isV03Name(String name) {
+    final normalized = name.trim().toLowerCase().replaceAll(' ', '');
+    return normalized == 'v03pro';
+  }
   // EBOLA_V03_DEVICE_DASH_V1 - local diagnostic state, not OEM authentication.
   String _batteryReport = 'Not queried';
   String _lastBleCandidate = 'None detected';
@@ -55,6 +64,7 @@ class _EbolaAionCameraProbeState extends State<EbolaAionCameraProbe> with Widget
   final SpeechToText _speech = SpeechToText();
   bool _voiceListening = false;
   bool _videoCommandSent = false;
+  DateTime? _aiPhotoDeadline;
   int _imageEventsReceived = 0;
   int _actionResultsReceived = 0;
   String _connectionPhase = 'Not connected';
@@ -122,7 +132,8 @@ class _EbolaAionCameraProbeState extends State<EbolaAionCameraProbe> with Widget
   // OEM discovery is authoritative for camera BLE. Do not overlap a generic
   // Bluetooth scan with an active SDK connection attempt.
   Future<void> _discoverAndConnect() async {
-    if (!mounted || !_ready || _busy) return;
+    if (!mounted || !_ready || _busy || _connected ||
+        _connectionPhase.startsWith('Connecting')) return;
     setState(() {
       _scanPhase = 'Searching V03 Pro through OEM SDK';
       _scanHint = 'SDK scanning first; RAW BLE is diagnostic fallback only.';
@@ -198,16 +209,14 @@ class _EbolaAionCameraProbeState extends State<EbolaAionCameraProbe> with Widget
         _log('SDK initialization blocked: allow Nearby Devices permission');
         throw StateError('Nearby Devices permission denied');
       }
-      final result = await _device.initialize();
-      final btEnabled = await _device.checkBluetoothEnable;
-      if (result != true || btEnabled != true) {
-        _log('NOT READY: initialization=$result, bluetooth=$btEnabled');
-        throw StateError('OEM SDK init failed (initialize=$result bluetooth=$btEnabled)');
-      }
       _subscriptions.add(_device.bleScanEveStm.listen((dynamic found) {
         final id = '${found.address}';
         final name = '${found.name}';
         if (!mounted || id.isEmpty || id == 'null') return;
+        if (!_isV03Name(name)) {
+          _log('OEM scan: ignored non-V03 advertiser');
+          return;
+        }
         setState(() {
           _oemScanEvents++;
           _oemFound[id] = name;
@@ -230,12 +239,22 @@ class _EbolaAionCameraProbeState extends State<EbolaAionCameraProbe> with Widget
             code == mg.ConnectionState.disconnected ? 'Disconnected' :
             'Unknown SDK state $code';
         if (!mounted) return;
+        if (success && !_requestedV03) {
+          setState(() {
+            _connected = false;
+            _unverifiedSdkConnection = true;
+            _connectionPhase = 'SDK link exists; V03 identity not verified. Reset SDK link.';
+          });
+          _log('Cached SDK connection not accepted as V03 without a matching request');
+          return;
+        }
+        if (code == mg.ConnectionState.connecting && !_requestedV03) return;
         setState(() {
           _connectionPhase = phase;
-          if (success) _connected = true;
+          if (success) { _connected = true; _unverifiedSdkConnection = false; }
           if (lost || code == mg.ConnectionState.connecting) {
             _connected = false;
-            if (lost) _batteryReport = 'Not queried';
+            if (lost) { _batteryReport = 'Not queried'; _requestedV03 = false; _unverifiedSdkConnection = false; }
           }
         });
         ebolaGlassStatus.value = ebolaGlassStatus.value.copyWith(
@@ -256,7 +275,7 @@ class _EbolaAionCameraProbeState extends State<EbolaAionCameraProbe> with Widget
       }, onError: (Object err) => _log('Battery stream error: $err')));
       // Diagnostic SDK logging - no raw device addresses in the user log.
       _subscriptions.add(_device.sdkLogEveStm.listen((String message) {
-        final safe = message.replaceAll(RegExp(r'(?i)\b(?:[0-9a-f]{2}:){5}[0-9a-f]{2}\b'), '[device]');
+        final safe = EbolaCameraTransferGuard.redactDevice(message);
         _log('OEM NATIVE: $safe');
       }, onError: (Object err) => _log('OEM native log error: $err')));
       _subscriptions.add(_device.ackErrorEveStm.listen((Map<String, dynamic> event) {
@@ -266,10 +285,53 @@ class _EbolaAionCameraProbeState extends State<EbolaAionCameraProbe> with Widget
         _actionResultsReceived++;
         _log('OEM action result #$_actionResultsReceived: ${event['action']} code=${event['code']} (not capture proof)');
       }, onError: (Object err) => _log('Action stream error: $err')));
-      _subscriptions.add(_device.aiImageDataEveStm.listen((dynamic image) {
+      _subscriptions.add(_device.aiImageDataEveStm.listen((AIImageData image) async {
         _imageEventsReceived++;
-        _log('OEM image event #$_imageEventsReceived received; payload type=${image.runtimeType}; file not saved/validated');
+        final deadline = _aiPhotoDeadline;
+        if (!mounted || !_connected || !_cameraConsent || deadline == null ||
+            DateTime.now().isAfter(deadline)) {
+          _log('Image event ignored: no current consented AI-photo request');
+          return;
+        }
+        _aiPhotoDeadline = null;
+        try {
+          final bytes = await image.getDisplayableData();
+          final extension = EbolaCameraTransferGuard.imageExtension(bytes);
+          if (extension == null || bytes.length > 25 * 1024 * 1024) {
+            throw StateError('Unsupported or oversized image data');
+          }
+          final codec = await ui.instantiateImageCodec(bytes);
+          try {
+            final frame = await codec.getNextFrame();
+            frame.image.dispose();
+          } finally {
+            codec.dispose();
+          }
+          if (!mounted || !_cameraConsent || !_connected) return;
+          final dir = await Directory.systemTemp.createTemp('ebola_ai_photo_');
+          final file = await File('${dir.path}/glass_photo.$extension')
+              .writeAsBytes(bytes, flush: true);
+          if (!mounted || !_cameraConsent || !_connected) {
+            await dir.delete(recursive: true);
+            return;
+          }
+          setState(() {
+            _importedPhotos.insert(0, file);
+            _mediaStatus = 'AI photo received and decoded: ${bytes.length} bytes';
+          });
+          _log('AI PHOTO RECEIVED AND DECODED: ${bytes.length} bytes');
+        } catch (error) {
+          _log('AI photo receive failed: ${error.runtimeType}');
+        }
       }, onError: (Object err) => _log('AI image stream error: $err')));
+      final result = await _device.initialize();
+      final btEnabled = await _device.checkBluetoothEnable;
+      if (result != true || btEnabled != true) {
+        _log('NOT READY: initialization=$result, bluetooth=$btEnabled');
+        for (final subscription in _subscriptions) { await subscription.cancel(); }
+        _subscriptions.clear();
+        throw StateError('OEM SDK init failed (initialize=$result bluetooth=$btEnabled)');
+      }
       setState(() => _ready = true);
       _log('EBOLA AION device bridge initialized; MoYoung scan listener attached');
     });
@@ -287,7 +349,7 @@ class _EbolaAionCameraProbeState extends State<EbolaAionCameraProbe> with Widget
     }
     String? v03;
     for (final entry in _oemFound.entries) {
-      if (entry.value.toLowerCase().contains('v03')) {
+      if (_isV03Name(entry.value)) {
         v03 = entry.key;
         break;
       }
@@ -310,14 +372,19 @@ class _EbolaAionCameraProbeState extends State<EbolaAionCameraProbe> with Widget
   }
 
   Future<void> _connect() async {
+    if (_connected || _connectionPhase.startsWith('Connecting')) {
+      _log('Connect skipped: SDK connection already active or pending');
+      return;
+    }
     await _run('Connect', () async {
       if (!_ready || _selected == null || !_oemFound.containsKey(_selected)) {
         throw StateError('Select a glass discovered by the OEM SDK');
       }
         final model = (_oemFound[_selected] ?? '').toLowerCase();
-        if (model.contains('aimb') || model.contains('g2pro')) {
-          throw StateError('AIMB-G2 Pro discovered, but DZZ camera protocol is not verified. Bluetooth audio remains available.');
+        if (!_isV03Name(model)) {
+          throw StateError('Only the V03 Pro camera is supported in this test');
         }
+      _requestedV03 = true;
       if (mounted) setState(() { _connected = false; _connectionPhase = 'Connecting - waiting for SDK confirmation'; });
       ebolaGlassStatus.value = ebolaGlassStatus.value.copyWith(
         connected: false, connection: 'Awaiting SDK confirmation');
@@ -330,13 +397,43 @@ class _EbolaAionCameraProbeState extends State<EbolaAionCameraProbe> with Widget
               !_connectionPhase.startsWith('Connecting')) return;
           _log('SDK CONNECT TIMEOUT: no Connected event after 12 seconds; '
               'check SDK/device compatibility and native logs');
-          setState(() => _connectionPhase = 'No SDK Connected event received');
+          setState(() { _requestedV03 = false; _connectionPhase = 'No SDK Connected event received'; });
         });
       } catch (error) {
-        if (mounted) setState(() => _connectionPhase = 'SDK connect request failed');
+        _requestedV03 = false;
+        if (mounted) setState(() {
+          _unverifiedSdkConnection = error.toString().contains('DEVICE_IS_CONNECTED');
+          _connectionPhase = _unverifiedSdkConnection
+              ? 'SDK link already exists. Tap RESET SDK LINK.'
+              : 'SDK connect request failed';
+        });
         _log('OEM CONNECT REQUEST ERROR: $error');
         rethrow;
       }
+    });
+  }
+
+  Future<void> _resetSdkLink() async {
+    await _run('Reset SDK link', () async {
+      _requestedV03 = false;
+      setState(() {
+        _connected = false;
+        _unverifiedSdkConnection = false;
+        _connectionPhase = 'Disconnecting current SDK link';
+        _batteryReport = 'Not queried';
+      });
+      try {
+        await _device.disconnect();
+      } catch (error) {
+        if (!error.toString().contains('DEVICE_NOT_CONNECTED')) rethrow;
+      }
+      if (mounted) setState(() {
+        _connectionPhase = 'SDK disconnect requested; tap Find Glasses when V03 is available';
+        _scanPhase = 'Ready to scan V03 Pro';
+      });
+      ebolaGlassStatus.value = ebolaGlassStatus.value.copyWith(connected: false,
+        connection: 'SDK disconnect requested', battery: 'Not queried');
+      _log('SDK disconnect requested; no camera command or factory reset sent');
     });
   }
 
@@ -348,6 +445,7 @@ class _EbolaAionCameraProbeState extends State<EbolaAionCameraProbe> with Widget
       try {
         // Prevent the Android generic scanner from competing with the OEM scanner.
         await FlutterBluePlus.stopScan();
+        // Android ScanDeviceHandler uses milliseconds (official demo: 10000).
         final started = await _device.startScan(10000);
         if (mounted) setState(() => _oemScanAcceptance = '$started');
         _log('OEM SDK SCAN request=$started; listener attached=$_ready');
@@ -619,6 +717,22 @@ class _EbolaAionCameraProbeState extends State<EbolaAionCameraProbe> with Widget
     });
   }
 
+  Future<void> _photoAi() async {
+    await _run('Glass AI photo', () async {
+      if (!_connected || !_cameraConsent) {
+        throw StateError('Connect glasses and enable camera consent first');
+      }
+      _aiPhotoDeadline = DateTime.now().add(const Duration(seconds: 45));
+      try {
+        await _device.takePhoto(photoMode: 1);
+        _log('AI PHOTO REQUEST SENT; awaiting actual image event');
+      } catch (_) {
+        _aiPhotoDeadline = null;
+        rethrow;
+      }
+    });
+  }
+
   Future<void> _importMedia() async {
     await _run('Media import', () async {
       if (!_connected || !_cameraConsent) throw StateError('Connect and consent first');
@@ -629,8 +743,20 @@ class _EbolaAionCameraProbeState extends State<EbolaAionCameraProbe> with Widget
         final wifi = await _device.isWifiRadioEnabled();
         _log('Phone Wi-Fi radio enabled: $wifi');
         if (wifi != true) throw StateError('Enable phone Wi-Fi');
-        await _device.enableWifi(wifiType: 1);
-        await _device.connectToDeviceWifi();
+        final guard = EbolaCameraTransferGuard(
+            _device.runningStatusEveStm, _device.actionResultEveStm);
+        await guard.connect(
+          enable: () => _device.enableWifi(wifiType: 1),
+          join: () async {
+            _log('FILE SYNC CONFIRMED; waiting for hotspot readiness');
+            await Future<void>.delayed(const Duration(seconds: 5));
+            if (!mounted || !_connected || !_cameraConsent) {
+              throw StateError('Media permission or connection ended');
+            }
+            await _device.connectToDeviceWifi();
+          },
+        );
+        _log('GLASS WIFI CONNECTION CONFIRMED; starting media download');
         final result = await _device.downloadMediaFilesToDir(targetDir: dir.path);
         _log('MEDIA IMPORT: success=${result['success']}, partial=${result['partial']}, '
             'count=${result['successCount']}, failures=${result['failCount']}');
@@ -751,7 +877,7 @@ class _EbolaAionCameraProbeState extends State<EbolaAionCameraProbe> with Widget
         SwitchListTile(title: const Text('Allow camera test for this session'),
           value: _cameraConsent, onChanged: (value) => setState(() => _cameraConsent = value)),
         FilledButton(onPressed: _busy || _ready ? null : _initialize, child: const Text('1. Initialize Device SDK')),
-        FilledButton(onPressed: _busy || !_ready ? null : _scan, child: const Text('2. Find Glasses')),
+        FilledButton(onPressed: _busy || !_ready || _connected || _connectionPhase.startsWith('Connecting') ? null : _scan, child: const Text('2. Find Glasses')),
         DropdownButton<String>(isExpanded: true,
           dropdownColor: Colors.white,
           style: const TextStyle(color: Color(0xFF161616), fontSize: 16),
@@ -759,7 +885,7 @@ class _EbolaAionCameraProbeState extends State<EbolaAionCameraProbe> with Widget
           value: _selected,
           items: _found.entries.map((e) => DropdownMenuItem(value: e.key,
             child: Text(e.value.toLowerCase().contains('v03') ? 'EBOLA AION G1' : (e.value.isEmpty ? 'Unknown BLE device' : e.value)))).toList(),
-          onChanged: (v) => setState(() => _selected = v)),
+          onChanged: _connected || _connectionPhase.startsWith('Connecting') ? null : (v) => setState(() => _selected = v)),
         Card(
           color: const Color(0xFFFFF7F7),
           child: Padding(
@@ -807,13 +933,17 @@ class _EbolaAionCameraProbeState extends State<EbolaAionCameraProbe> with Widget
                 Text(_rawMetadata[entry.key] ?? 'No advertising metadata',
                   style: const TextStyle(fontSize: 11, color: Color(0xFF444444))),
               ]))),
-        Text('OEM SDK candidates: ${_oemFound.length} (only these can connect)'),
+        Text('V03 Pro SDK candidates: ${_oemFound.length}'),
         const Text('SDK scan is authoritative. Raw advertisements do not prove SDK compatibility.'),
-        FilledButton(onPressed: _busy || !_ready ? null : _scan,
+        FilledButton(onPressed: _busy || !_ready || _connected || _connectionPhase.startsWith('Connecting') ? null : _scan,
           child: const Text('RETRY FULL BLE DISCOVERY (raw + OEM)')),
-        FilledButton(onPressed: _busy || _selected == null ? null : _connect, child: const Text('3. Connect Glass')),
+        FilledButton(onPressed: _busy || _connected || _connectionPhase.startsWith('Connecting') || _selected == null ? null : _connect, child: const Text('3. Connect Glass')),
+        if (!_connected && _ready) OutlinedButton(onPressed: _busy ? null : _resetSdkLink,
+          child: Text(_unverifiedSdkConnection ? 'RESET SDK LINK — already connected' : 'RESET SDK LINK')),
         FilledButton(onPressed: _busy || !_connected || !_cameraConsent ? null : _photo,
           child: const Text('4. SHOOT PHOTO - GLASS CAMERA')),
+        FilledButton(onPressed: _busy || !_connected || !_cameraConsent ? null : _photoAi,
+          child: const Text('4B. AI PHOTO - RECEIVE DIRECT IMAGE')),
         FilledButton(onPressed: _busy || !_connected || !_cameraConsent ? null : _importMedia,
           child: const Text('5. Download Glass Photo / Video')),
         const SizedBox(height: 12),
