@@ -348,7 +348,7 @@ class _EbolaAionCameraProbeState extends State<EbolaAionCameraProbe> with Widget
       try {
         // Prevent the Android generic scanner from competing with the OEM scanner.
         await FlutterBluePlus.stopScan();
-        final started = await _device.startScan(10);
+        final started = await _device.startScan(10000);
         if (mounted) setState(() => _oemScanAcceptance = '$started');
         _log('OEM SDK SCAN request=$started; listener attached=$_ready');
         if (started != true) {
