@@ -48,6 +48,9 @@ jobs:
           print('G2 Android Bluetooth permissions configured')
           PY
 
+      - name: Prepare camera and minimum Android version
+        run: python3 scripts/prepare_voice_android.py .
+
       - name: Install dependencies
         run: flutter pub get
 

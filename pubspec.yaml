@@ -8,6 +8,7 @@ environment:
   sdk: '>=3.3.0 <4.0.0'
 
 dependencies:
+  shenai_sdk: 3.1.18
 
   moyoung_glasses_ble_plugin: 1.4.0
   webview_flutter: ^4.10.0

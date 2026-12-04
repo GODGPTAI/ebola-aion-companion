@@ -9,6 +9,7 @@ import 'package:flutter_blue_plus/flutter_blue_plus.dart';
 import 'package:webview_flutter/webview_flutter.dart';
 import 'package:url_launcher/url_launcher.dart';
 import 'ebola_aion_camera_probe.dart';
+import 'ebola_chehra360_scan.dart';
 
 const Color _red = Color(0xFFE9002E);
 const Color _darkRed = Color(0xFF760009);
@@ -286,42 +287,31 @@ class _ShellState extends State<_Shell> {
     if (mounted) _web('EBOLAVERSE', url);
   }
 
-  Widget _healthPage() {
-    const metrics = <(String, String, IconData)>[
-      ('Heart rate', 'bpm', Icons.favorite_outline), ('HRV RMSSD', 'ms', Icons.monitor_heart_outlined),
-      ('HRV SDNN', 'ms', Icons.show_chart), ('Oxygen saturation', 'SpO₂ %', Icons.air),
-      ('Respiratory rate', 'rpm', Icons.air), ('Systolic BP', 'mmHg', Icons.speed),
-      ('Diastolic BP', 'mmHg', Icons.speed), ('Stress index', 'index', Icons.self_improvement),
-      ('Autonomic balance', 'LF/HF', Icons.balance), ('Heart age', 'years', Icons.favorite),
-      ('Cardiac workload', 'relative', Icons.monitor_heart), ('Vascular age', 'years', Icons.timeline),
-      ('Mental stress', 'PNS/SNS', Icons.psychology), ('Wellness score', 'index', Icons.health_and_safety),
-      ('BMI estimate', 'kg/m²', Icons.accessibility_new), ('Body shape', 'estimate', Icons.accessibility),
-      ('Skin tone', 'Fitzpatrick', Icons.palette_outlined), ('Signal quality', 'index', Icons.network_check),
-      ('Driver fatigue', 'planned', Icons.nightlight_round), ('Driver alertness', 'planned', Icons.visibility_outlined),
-    ];
-    return ListView(padding: const EdgeInsets.all(16), children: [
-      const Text('EBOLA HEALTH', style: TextStyle(color: Colors.white, fontSize: 27, fontWeight: FontWeight.w900)),
-      const SizedBox(height: 6), const Text('Face Vision • Wellness dashboard', style: TextStyle(color: Color(0xFF39FF93))),
-      const SizedBox(height: 14), Container(padding: const EdgeInsets.all(18), decoration: BoxDecoration(
-        gradient: const LinearGradient(colors: [Color(0xFF132E2B), Color(0xFF221421)]), borderRadius: BorderRadius.circular(22),
-        border: Border.all(color: const Color(0xFF39FF93).withOpacity(.35))), child: const Column(children: [
-          Icon(Icons.face_retouching_natural, size: 70, color: Color(0xFF39FF93)), SizedBox(height: 10),
-          Text('Face scan', style: TextStyle(color: Colors.white, fontSize: 20, fontWeight: FontWeight.bold)),
-          Text('SDK integration pending • no health measurements available', textAlign: TextAlign.center, style: TextStyle(color: Color(0xFFCAD4D7), fontSize: 12)),
-        ])), const SizedBox(height: 18),
-      GridView.builder(shrinkWrap: true, physics: const NeverScrollableScrollPhysics(), itemCount: metrics.length,
-        gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(crossAxisCount: 2, childAspectRatio: 1.23, crossAxisSpacing: 10, mainAxisSpacing: 10),
-        itemBuilder: (_, i) { final m = metrics[i]; return Container(padding: const EdgeInsets.all(12), decoration: BoxDecoration(
-          color: const Color(0xFF151A26), borderRadius: BorderRadius.circular(18), border: Border.all(color: const Color(0xFF293A40))),
-          child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisAlignment: MainAxisAlignment.center, children: [
-            Icon(m.$3, color: const Color(0xFF39FF93), size: 23), const SizedBox(height: 5),
-            Text(m.$1, maxLines: 2, style: const TextStyle(color: Colors.white, fontSize: 13, fontWeight: FontWeight.w700)),
-            const Text('—  Not measured', style: TextStyle(color: Color(0xFFC3CDD7), fontSize: 11)),
-            Text(m.$2, style: const TextStyle(color: Color(0xFF8D9DA9), fontSize: 10)),
-          ])); }), const SizedBox(height: 12),
-      const Text('Planned indicators only. Availability depends on validated SDK, approved camera input and consent. Not for medical diagnosis or driver-safety decisions.', style: TextStyle(color: Color(0xFFB5C0CC), fontSize: 12)),
-    ]);
-  }
+  Widget _healthPage() => ListView(
+    padding: const EdgeInsets.all(16),
+    children: [
+      const _SectionHeader(title: 'CHEHRA360 • FACE AI',
+        subtitle: 'Native phone-camera wellness scan • Private pilot',
+        icon: Icons.face_retouching_natural),
+      const _GradientHero(title: 'Your face. Your health.',
+        subtitle: 'Guided camera scan with available SDK results',
+        icon: Icons.monitor_heart_outlined),
+      const SizedBox(height: 16),
+      _PrimaryAction(label: 'START FACE AI', icon: Icons.camera_front,
+        onTap: () {
+          Navigator.of(context).push(MaterialPageRoute<void>(
+            builder: (_) => const EbolaChehra360Scan()));
+        }),
+      const SizedBox(height: 14),
+      const Text('Heart rate: Not measured • Open a new scan to view readings.',
+        style: TextStyle(color: Color(0xFFCAD4D7))),
+      const SizedBox(height: 8),
+      const Text('Use a supported Android phone and good front lighting. '
+        'Readings depend on the licensed SDK, signal quality and device. '
+        'Not a medical diagnosis or fitness-to-drive decision.',
+        style: TextStyle(color: Color(0xFFCAD4D7))),
+    ],
+  );
 
   Widget _studioPage() => ListView(padding:const EdgeInsets.all(16),children:[
     const _SectionHeader(title:'EBOLAVERSE',
