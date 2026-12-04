@@ -18,7 +18,13 @@ class EbolaChehra360Scan extends StatefulWidget {
 class _EbolaChehra360ScanState extends State<EbolaChehra360Scan>
     with WidgetsBindingObserver {
   final _credential = TextEditingController();
+  String _mode = 'face';
+  bool _parked = false;
   bool _consent = false;
+  String get _modeTitle => _mode == 'driver' ? 'DRIVE360' :
+      _mode == 'mirror' ? 'MIRROR360' : 'CHEHRA360';
+  bool get _canStart => _consent && !_busy && !_active &&
+      (_mode != 'driver' || _parked);
   bool _busy = false;
   bool _active = false;
   bool _cancelled = false;
@@ -50,7 +56,7 @@ class _EbolaChehra360ScanState extends State<EbolaChehra360Scan>
   }
 
   Future<void> _start() async {
-    if (_busy || _active || !_consent) return;
+    if (!_canStart) return;
     final key = _credential.text.trim();
     if (key.isEmpty || key.startsWith('ska_')) {
       setState(() => _message = 'Enter a Mobile SDK key or mobile scan token, not an Admin API key.');
@@ -132,7 +138,7 @@ class _EbolaChehra360ScanState extends State<EbolaChehra360Scan>
     child: Scaffold(
       backgroundColor: Colors.white,
       appBar: AppBar(
-        title: const Text('CHEHRA360 • FACE AI'),
+        title: Text('$_modeTitle • HEALTH AI'),
         leading: IconButton(
           icon: const Icon(Icons.close),
           tooltip: 'Close scan',
@@ -155,10 +161,27 @@ class _EbolaChehra360ScanState extends State<EbolaChehra360Scan>
           : ListView(padding: const EdgeInsets.all(22), children: [
               const Icon(Icons.face_retouching_natural, size: 82, color: Color(0xFFE9002E)),
               const SizedBox(height: 12),
-              const Text('Private face scan', textAlign: TextAlign.center,
+              Text('$_modeTitle private scan', textAlign: TextAlign.center,
                 style: TextStyle(fontSize: 27, fontWeight: FontWeight.bold)),
               const SizedBox(height: 10),
               const Text('Use your phone camera. The licensed SDK guides positioning, signal quality and shows available results. Not for diagnosis or treatment.'),
+              const SizedBox(height: 16),
+              const Text('Choose scan mode'),
+              Wrap(spacing: 8, runSpacing: 8, children: [
+                for (final entry in const {'face': 'Face AI', 'driver': 'Drive360', 'mirror': 'Mirror360'}.entries)
+                  ChoiceChip(label: Text(entry.value), selected: _mode == entry.key,
+                    onSelected: _busy ? null : (selected) {
+                      if (!selected || _mode == entry.key) return;
+                      setState(() { _mode = entry.key; _consent = false; _parked = false; _message = ''; });
+                    }),
+              ]),
+              if (_mode == 'driver') ...[
+                const Text('Pre-trip wellness check only. Park safely and switch off the vehicle before scanning. No fatigue, alertness or fitness-to-drive determination.'),
+                CheckboxListTile(value: _parked, onChanged: _busy ? null : (value) => setState(() => _parked = value ?? false),
+                  title: const Text('Vehicle is parked and switched off')),
+              ],
+              if (_mode == 'mirror')
+                const Text('Use a supported phone or tablet mounted at eye level beside the mirror. Look directly into its camera, not the reflection. Dedicated smart-mirror hardware is not yet verified.'),
               const SizedBox(height: 16),
               TextField(controller: _credential, enabled: !_busy,
                 obscureText: true, enableSuggestions: false, autocorrect: false,
@@ -171,7 +194,7 @@ class _EbolaChehra360ScanState extends State<EbolaChehra360Scan>
                 title: const Text('I consent to camera processing for this scan.'),
                 subtitle: const Text('The SDK requires an internet license check. No report is uploaded by this app.'),
               ),
-              FilledButton(onPressed: _consent && !_busy ? _start : null,
+              FilledButton(onPressed: _canStart ? _start : null,
                 child: Text(_busy ? 'PLEASE WAIT…' : 'START EASY SCAN')),
               if (_busy) const LinearProgressIndicator(),
               if (_message.isNotEmpty) Padding(padding: const EdgeInsets.only(top: 16),
