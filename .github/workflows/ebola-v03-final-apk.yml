@@ -66,6 +66,17 @@ jobs:
         run: flutter analyze --no-fatal-infos --no-fatal-warnings
       - name: Test HEY EBOLA command grammar
         run: flutter test test/ebola_voice_commands_test.dart test/ebola_media_volume_test.dart test/ebola_voice_relay_test.dart test/ebola_chehra360_scan_test.dart
+      - name: Prepare Android API 36 for Shen AI
+        shell: bash
+        run: |
+          set -euo pipefail
+          sdk="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-}}"
+          test -n "$sdk"
+          if [ ! -f "$sdk/platforms/android-36/android.jar" ]; then
+            sdkmanager "platforms;android-36"
+          fi
+          test -f "$sdk/platforms/android-36/android.jar"
+          python3 scripts/prepare_shen_android36.py .
       - name: Build Android debug APK
         run: |
           set -euo pipefail
