@@ -248,6 +248,20 @@ class _ShellState extends State<_Shell> {
     ]),
   ]);
 
+  Widget _merchantWalletPanel() => _Panel(children:[
+    const _MiniTitle(Icons.account_balance_wallet_outlined, 'DEPOSIT & MERCHANT ACTIVATION'),
+    const SizedBox(height:8),
+    const Text('Same EBOLA wallet and subscription account. Active plan + 3 lifetime Relief purchases unlock website onboarding.'),
+    const SizedBox(height:8),
+    _ActionGrid(items:[
+      _Action('Deposit',Icons.account_balance_wallet_outlined,()=>_web('Deposit','https://www.ebolascan.online/deposit.php')),
+      _Action('Activate / Top-up',Icons.bolt,()=>_web('Activate / Top-up','https://www.ebolascan.online/deposit.php?tab=topup')),
+      _Action('Activate Subscription',Icons.verified_outlined,()=>_web('Subscription Packages','https://www.ebolascan.online/deposit.php?tab=subscription')),
+      _Action('Buy Relief',Icons.shopping_bag_outlined,()=>_web('Buy EBOLA Relief','https://www.ebolascan.online/deposit.php?tab=relief')),
+      _Action('Merchant Status',Icons.fact_check_outlined,()=>_web('Merchant Status','https://www.ebolascan.online/relay/marketplace_merchant_status.php?view=html')),
+    ]),
+  ]);
+
   Widget _commercePage() => ListView(padding:const EdgeInsets.all(16),children:[
     const _SectionHeader(title:'EBOLAPE.COM',
       subtitle:'Commerce • Travel • Payments • AI Services',icon:Icons.shopping_bag),
@@ -273,6 +287,8 @@ class _ShellState extends State<_Shell> {
         'their existing server implementation.',
         style:TextStyle(fontSize:12,color:Color(0xFF777777))),
     ]),
+    const SizedBox(height:12),
+    _merchantWalletPanel(),
     const SizedBox(height:12),
     _PrimaryAction(label:'OPEN EBOLAPE.COM IN APP',icon:Icons.language,
       onTap:()=>_web('EBOLAPE','https://www.ebolape.com')),
@@ -317,6 +333,8 @@ class _ShellState extends State<_Shell> {
     const _SectionHeader(title:'EBOLAVERSE',
       subtitle:'3D • AR • VR • XR • Intelligent shopping', icon:Icons.view_in_ar),
     _PrimaryAction(label:'OPEN EBOLAVERSE MARKETPLACE', icon:Icons.view_in_ar, onTap:_openVerse),
+    const SizedBox(height:12),
+    _merchantWalletPanel(),
     const SizedBox(height:12),
     _GradientHero(title:'CREATE • RENDER • ORGANIZE',
       subtitle:'Use your existing EBOLA media services',icon:Icons.movie_creation_outlined),
