@@ -77,6 +77,13 @@ jobs:
           fi
           test -f "$sdk/platforms/android-36/android.jar"
           python3 scripts/prepare_shen_android36.py .
+      - name: Fix Moyoung ProGuard compatibility
+        shell: bash
+        run: |
+          f="$PUB_CACHE/hosted/pub.dev/moyoung_glasses_ble_plugin-1.4.0/android/build.gradle"
+          test -f "$f"
+          sed -i "s/proguard-android\.txt/proguard-android-optimize.txt/g" "$f"
+          grep -n "proguard-android-optimize.txt" "$f"
       - name: Build Android debug APK
         run: |
           set -euo pipefail
