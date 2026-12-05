@@ -3,10 +3,10 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {
-  testWidgets('native face scan requires consent and valid credential',
+  testWidgets('native face scan requires consent without public credentials',
       (tester) async {
     await tester.pumpWidget(const MaterialApp(home: EbolaChehra360Scan()));
-    final start = find.widgetWithText(FilledButton, 'START EASY SCAN');
+    final start = find.widgetWithText(FilledButton, 'START HEALTH SCAN');
     await tester.ensureVisible(start);
     expect(tester.widget<FilledButton>(start).onPressed, isNull);
 
@@ -15,9 +15,7 @@ void main() {
     await tester.pump();
     await tester.ensureVisible(start);
     expect(tester.widget<FilledButton>(start).onPressed, isNotNull);
-    await tester.tap(start);
-    await tester.pump();
-    expect(find.textContaining('not an Admin API key'), findsOneWidget);
+    expect(find.byType(TextField), findsNothing);
   });
   testWidgets('driver requires parked confirmation and fresh consent', (tester) async {
     await tester.pumpWidget(const MaterialApp(home: EbolaChehra360Scan()));
@@ -29,7 +27,7 @@ void main() {
     await tester.ensureVisible(consent);
     await tester.tap(consent);
     await tester.pump();
-    final start = find.widgetWithText(FilledButton, 'START EASY SCAN');
+    final start = find.widgetWithText(FilledButton, 'START HEALTH SCAN');
     await tester.ensureVisible(start);
     expect(tester.widget<FilledButton>(start).onPressed, isNull);
     final parked = find.widgetWithText(CheckboxListTile, 'Vehicle is parked and switched off');
