@@ -9,7 +9,7 @@ on:
       - 'scripts/prepare_voice_android.py'
       - 'scripts/prepare_brand_audio_android.py'
       - 'assets/images/EBOLA.png'
-      - 'test/ebola_voice_commands_test.dart'
+      - 'test/**'
       - 'test/ebola_media_volume_test.dart'
       - '.github/workflows/ebola-v03-final-apk.yml'
 jobs:
