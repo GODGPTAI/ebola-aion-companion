@@ -10,6 +10,8 @@ import 'package:webview_flutter/webview_flutter.dart';
 import 'package:url_launcher/url_launcher.dart';
 import 'ebola_aion_camera_probe.dart';
 import 'ebola_chehra360_scan.dart';
+import 'ebola_health_auth.dart';
+import 'ebola_referral_card.dart';
 
 const Color _red = Color(0xFFE9002E);
 const Color _darkRed = Color(0xFF760009);
@@ -41,8 +43,51 @@ class _Shell extends StatefulWidget {
   @override State<_Shell> createState() => _ShellState();
 }
 
-class _ShellState extends State<_Shell> {
+class _ShellState extends State<_Shell> with WidgetsBindingObserver {
   int _tab = 0;
+  EbolaHealthSession? _member;
+  String _memberStatus = 'Sign in / sync your existing EBOLA member account.';
+  bool _memberLoading = false;
+  Future<void> _syncMember() async {
+    if (_memberLoading) return;
+    setState(() { _memberLoading = true; _member = null; });
+    try {
+      final result = await Navigator.of(context).push<EbolaHealthSession>(
+        MaterialPageRoute(builder: (_) => const EbolaHealthAuth(profileOnly:true)));
+      if (!mounted) return;
+      setState(() { _member = result; _memberStatus = result == null
+        ? 'Account not verified. Sign in and sync again.' : 'Verified from users table at last sync.'; });
+    } finally { if (mounted) setState(() => _memberLoading = false); }
+  }
+  void _forgetMember() {
+    if (_member != null) setState(() { _member = null; _memberStatus = 'Sync account to refresh your identity.'; });
+  }
+  Widget _memberCard() => _Panel(children:[
+    const _MiniTitle(Icons.account_circle_outlined, 'MY EBOLA ACCOUNT'),
+    const SizedBox(height:8),
+    if (_member != null) ...[
+      Text(_member!.fullName, style:const TextStyle(fontSize:18,fontWeight:FontWeight.bold)),
+      EbolaReferralCard(member: _member),
+      if (_member!.sponsorCode?.isNotEmpty == true) Text('Sponsor: ${_member!.sponsorCode}'),
+      if (_member!.shopName?.isNotEmpty == true) Text('Shop: ${_member!.shopName}'),
+      Text('PAN: ${_member!.panStatus ?? "Status unavailable"}'),
+      Text('Aadhaar: ${_member!.aadhaarStatus ?? "Status unavailable"}'),
+    ] else const EbolaReferralCard(member: null),
+    Text(_memberStatus, style:const TextStyle(color:Color(0xff636363),fontSize:12)),
+    const SizedBox(height:8),
+    _PrimaryAction(label:'SIGN IN / SYNC ACCOUNT', icon:Icons.sync,
+      onTap: () { if (!_memberLoading) unawaited(_syncMember()); }),
+    TextButton.icon(onPressed:()=>_web('Secure KYC','https://www.ebolascan.online/share2mine.php'),
+      icon:const Icon(Icons.verified_user_outlined),label:const Text('Open secure KYC / onboarding')),
+    TextButton.icon(onPressed:()=>_web('My member dashboard','https://www.ebolascan.online/dashboard.php'),
+      icon:const Icon(Icons.person_outline),label:const Text('Open my account / profile')),
+  ]);
+  Future<void> _openHealth(String mode) async {
+    _forgetMember();
+    await Navigator.of(context).push(MaterialPageRoute<void>(
+      builder: (_) => EbolaChehra360Scan(initialMode:mode)));
+  }
+
   bool _cameraOpened = false;
   bool _cameraVisible = false;
   final DateTime _started = DateTime.now();
@@ -54,6 +99,7 @@ class _ShellState extends State<_Shell> {
   Duration get _duration => (_sessionEnded ?? DateTime.now()).difference(_started);
   @override void initState() {
     super.initState();
+    WidgetsBinding.instance.addObserver(this);
     _ticker = Timer.periodic(const Duration(seconds: 1), (_) {
       if (mounted && _tracking && _tab == 0) setState(() {});
     });
@@ -69,7 +115,10 @@ class _ShellState extends State<_Shell> {
       if (_activity.length > 35) _activity.removeLast();
     });
   }
-  @override void dispose() { _ticker?.cancel(); _btListener?.cancel(); super.dispose(); }
+  @override void didChangeAppLifecycleState(AppLifecycleState state) {
+    if(state==AppLifecycleState.paused || state==AppLifecycleState.detached) _forgetMember();
+  }
+  @override void dispose() { WidgetsBinding.instance.removeObserver(this); _ticker?.cancel(); _btListener?.cancel(); super.dispose(); }
   String _fmt(Duration d) {
     final h=d.inHours.toString().padLeft(2,'0');
     final m=(d.inMinutes%60).toString().padLeft(2,'0');
@@ -81,6 +130,7 @@ class _ShellState extends State<_Shell> {
     setState(() { _cameraOpened = true; _cameraVisible = true; });
   }
   void _web(String title, String url) {
+    _forgetMember();
     _event('Opened $title');
     Navigator.of(context).push(MaterialPageRoute<void>(
       builder: (_) => _WebPage(title: title, url: url)));
@@ -93,6 +143,7 @@ class _ShellState extends State<_Shell> {
         onDashboard: () => _web('Dashboard', 'https://www.ebolascan.online/dashboard.php'),
         onService: _homeService,
         sessionDuration: _fmt(_duration),
+        memberCard: _memberCard(),
       ), _commercePage(), _studioPage(), _healthPage(), _vaultPage(),
     ];
     final dashboard = Scaffold(
@@ -102,7 +153,7 @@ class _ShellState extends State<_Shell> {
           Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start,
             children: [Text('EBOLAVERSE', style: TextStyle(fontSize: 21,
               fontWeight: FontWeight.w900, letterSpacing: .4)),
-              Text('NEON GLASS OS • EBOLAPE', style: TextStyle(fontSize: 10,
+              Text('AI EMPOWERS EVERYONE', style: TextStyle(fontSize: 10,
                 letterSpacing: 1.4))])),
         ]),
         actions: [IconButton(tooltip:'KRISHNA AI', onPressed: () => _web(
@@ -121,7 +172,7 @@ class _ShellState extends State<_Shell> {
         labelTextStyle: WidgetStateProperty.all(const TextStyle(color: Colors.white, fontSize: 10)),
         destinations: const [
           NavigationDestination(icon: Icon(Icons.visibility_outlined),
-            selectedIcon: Icon(Icons.visibility), label:'Device'),
+            selectedIcon: Icon(Icons.visibility), label:'Home'),
           NavigationDestination(icon: Icon(Icons.storefront_outlined),
             selectedIcon: Icon(Icons.storefront), label:'EBOLAPE'),
           NavigationDestination(icon: Icon(Icons.view_in_ar_outlined),
@@ -150,9 +201,13 @@ class _ShellState extends State<_Shell> {
 
   void _homeService(String title) {
     if (title == 'Gallery') { _openCamera(); return; }
+    if (title == 'Face AI') { unawaited(_openHealth('face')); return; }
+    if (title == 'Drive360') { unawaited(_openHealth('driver')); return; }
+    if (title == 'Mirror360') { unawaited(_openHealth('mirror')); return; }
+    if (title == 'Health Reports') { _web('My private health reports','https://www.ebolascan.online/faceai-scan.php#reportArea'); return; }
     if (title == 'Health') { setState(() => _tab = 3); return; }
     if (title == 'EBOLAVERSE') { setState(() => _tab = 2); return; }
-    if (title == 'My AI Account') { _openMyAiAccount(); return; }
+    if (title == 'My AI Account') { _forgetMember(); _openMyAiAccount(); return; }
     const known = <String, String>{
       'EBOLAPE': 'https://www.ebolape.com',
       'EBOLAPE Flight': 'https://www.ebolape.com',
@@ -166,6 +221,26 @@ class _ShellState extends State<_Shell> {
       'Video Studio': 'https://www.ebolascan.online/videoaiworkforce.php',
       'Developer AI': 'https://www.ebolascan.online/developers/index.php',
       'Products List': 'https://www.ebolascan.online/aion/marketplace.php',
+      'Agentic AI': 'https://www.ebolascan.online/ai/my_ai_account.php?tab=business_os',
+      '6 Directors': 'https://www.ebolascan.online/ai/my_ai_account.php?tab=business_os',
+      '30 Managers': 'https://www.ebolascan.online/ai/my_ai_account.php?tab=business_os',
+      'AI Agents': 'https://www.ebolascan.online/ai/my_ai_account.php?tab=agents',
+      'Google Automation': 'https://www.ebolascan.online/ai/my_ai_account.php?tab=google',
+      'WhatsApp Automation': 'https://www.ebolascan.online/ai/my_ai_account.php?tab=whatsappcommerce',
+      'Wallet': 'https://www.ebolascan.online/deposit.php',
+      'EBOLA Hotel': 'https://www.ebolascan.online/arvrmarketplace.php',
+      'EBOLA Restaurant': 'https://www.ebolascan.online/arvrmarketplace.php',
+      'EBOLA Shop': 'https://www.ebolascan.online/arvrmarketplace.php',
+      'EBOLA Home / Stay': 'https://www.ebolascan.online/arvrmarketplace.php',
+      'Topstep Trading': 'https://www.ebolascan.online/ai/my_ai_account.php?tab=trading',
+      'AI Memory': 'https://www.ebolascan.online/krishna.php',
+      'Settings': 'https://www.ebolascan.online/dashboard.php',
+      'Referral / MLM': 'https://www.ebolascan.online/dashboard.php',
+      'Translate': 'https://www.ebolascan.online/krishna.php',
+      'Nearby': 'https://www.ebolascan.online/krishna.php',
+      'Students AI Teaching': 'https://www.ebolascan.online/krishna.php',
+      'Blind Assist': 'https://www.ebolascan.online/krishna.php',
+      'Facebook Automation': 'https://www.ebolascan.online/ai/my_ai_account.php?tab=automation',
     };
     final url = known[title];
     if (url != null) {
@@ -314,12 +389,18 @@ class _ShellState extends State<_Shell> {
         icon: Icons.monitor_heart_outlined),
       const SizedBox(height: 16),
       _PrimaryAction(label: 'START FACE AI', icon: Icons.camera_front,
-        onTap: () {
-          Navigator.of(context).push(MaterialPageRoute<void>(
-            builder: (_) => const EbolaChehra360Scan()));
-        }),
+        onTap: () => _openHealth('face')),
+      const SizedBox(height: 8),
+      _PrimaryAction(label: 'DRIVE360 • PARKED SCAN', icon: Icons.directions_car,
+        onTap: () => _openHealth('driver')),
+      const SizedBox(height: 8),
+      _PrimaryAction(label: 'MIRROR360', icon: Icons.face,
+        onTap: () => _openHealth('mirror')),
+      const SizedBox(height: 8),
+      _PrimaryAction(label:'MY PRIVATE HEALTH REPORTS', icon:Icons.history,
+        onTap:()=>_homeService('Health Reports')),
       const SizedBox(height: 14),
-      const Text('Heart rate: Not measured • Open a new scan to view readings.',
+      const Text('Heart rate and other readings: Not measured until a completed scan. Open private reports for saved history.',
         style: TextStyle(color: Color(0xFFCAD4D7))),
       const SizedBox(height: 8),
       const Text('Use a supported Android phone and good front lighting. '
@@ -446,21 +527,42 @@ class _WebPageState extends State<_WebPage> {
       debugPrint('EBOLAPE mobile fit unavailable: $error');
     }
   }
+  Future<void> _checkBlank(String url) async {
+    await Future<void>.delayed(const Duration(seconds:2));
+    if(!mounted || _loading || _error!=null) return;
+    try {
+      if(await _controller.currentUrl()!=url) return;
+      final empty=await _controller.runJavaScriptReturningResult(
+        'Boolean(document.body && !document.body.innerText.trim() && !document.body.querySelector("img,canvas,video,iframe,input,svg,button"))');
+      if(mounted && await _controller.currentUrl()==url && empty.toString()=='true') {
+        setState(()=>_error='The website returned empty content. Retry or check the server page.');
+      }
+    } catch (_) { /* Main resource error/timeout remains visible. */ }
+  }
   late final WebViewController _controller;
   bool _loading=true;
   String? _error;
+  Timer? _loadingTimeout;
+  void _watchLoad() {
+    _loadingTimeout?.cancel();
+    _loadingTimeout=Timer(const Duration(seconds:40),(){
+      if(mounted && _loading) setState((){_loading=false;_error='Server response timed out. Check connection and login.';});
+    });
+  }
+  @override void dispose(){_loadingTimeout?.cancel();super.dispose();}
   @override void initState(){
     super.initState();
     _controller=WebViewController()
       ..setJavaScriptMode(JavaScriptMode.unrestricted)
       ..setNavigationDelegate(NavigationDelegate(
-        onPageStarted:(_){if(mounted)setState((){_loading=true;_error=null;});},
-        onPageFinished:(_){if(mounted)setState(()=>_loading=false); _applyFitToScreen();},
+        onPageStarted:(_){if(mounted)setState((){_loading=true;_error=null;});_watchLoad();},
+        onPageFinished:(url){_loadingTimeout?.cancel();if(mounted)setState(()=>_loading=false); _applyFitToScreen(); unawaited(_checkBlank(url));},
         onWebResourceError:(e){if(e.isForMainFrame == true && mounted){
-          setState((){_error=e.description;_loading=false;});
+          _loadingTimeout?.cancel();setState((){_error='Website connection error (${e.errorCode})';_loading=false;});
         }},
       ))
       ..loadRequest(Uri.parse(widget.url));
+    _watchLoad();
   }
   @override Widget build(BuildContext context)=>Scaffold(
     appBar:AppBar(title:Text(widget.title),actions:[
@@ -471,8 +573,11 @@ class _WebPageState extends State<_WebPage> {
     body:Stack(children:[
       WebViewWidget(controller:_controller),
       if(_loading)const LinearProgressIndicator(color:_red),
-      if(_error!=null)Center(child:Padding(padding:const EdgeInsets.all(20),
-        child:Text('Website could not load: $_error'))),
+      if(_error!=null)Positioned.fill(child:ColoredBox(color:Colors.white,child:Center(child:Padding(padding:const EdgeInsets.all(20),
+        child:Column(mainAxisSize:MainAxisSize.min,children:[
+          Text('Website could not load: $_error',textAlign:TextAlign.center),
+          const SizedBox(height:12), FilledButton(onPressed:()=>_controller.reload(),child:const Text('Retry')),
+        ]))))),
     ]));
 }
 
@@ -493,8 +598,8 @@ class _SectionHeader extends StatelessWidget{
         borderRadius:BorderRadius.circular(14)),child:Icon(icon,color:_red)),
       const SizedBox(width:10), Expanded(child:Column(crossAxisAlignment:CrossAxisAlignment.start,
       children:[Text(title,style:const TextStyle(fontSize:17,
-        fontWeight:FontWeight.w900,color:_darkRed)),
-        Text(subtitle,style:const TextStyle(fontSize:12,color:Color(0xFF555555)))]))]));
+        fontWeight:FontWeight.w900,color:Colors.white)),
+        Text(subtitle,style:const TextStyle(fontSize:12,color:Color(0xFFCAD4D7)))]))]));
 }
 class _Panel extends StatelessWidget{
   final List<Widget> children;

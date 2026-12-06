@@ -32,6 +32,6 @@ class EbolaHealthReport extends StatelessWidget {
         ]),
       )]),
     const Text('Type 1 diabetes and heart attack cannot be diagnosed by this scan. Seek emergency care for chest pain, severe breathlessness or fainting.'),
-    const Text('Report remains in this screen only. Encrypted server saving is not enabled in this pilot.'),
+    const Text('Supported final readings can be saved privately only with explicit consent. Other displayed SDK readings remain on this screen.'),
   ]);
 }

@@ -15,26 +15,30 @@ class EbolaAionHomeV2 extends StatelessWidget {
   final VoidCallback onDashboard;
   final void Function(String) onService;
   final String sessionDuration;
+  final Widget? memberCard;
   const EbolaAionHomeV2({super.key, required this.onGlasses,
     required this.onMainchat, required this.onDashboard,
-    required this.onService, required this.sessionDuration});
+    required this.onService, required this.sessionDuration, this.memberCard});
 
   @override
   Widget build(BuildContext context) => Container(
     color: _bg,
     child: ListView(padding: const EdgeInsets.fromLTRB(12, 12, 12, 30), children: [
-      _header(), const SizedBox(height: 14),
+      _header(), const SizedBox(height: 12),
+      if (memberCard != null) ...[memberCard!, const SizedBox(height: 12)],
+      _heading('EBOLA HEALTH AI', 'Phone camera wellness screening'),
+      _healthShortcuts(), const SizedBox(height: 14),
       ValueListenableBuilder<EbolaGlassStatus>(
         valueListenable: ebolaGlassStatus,
         builder: (_, snapshot, __) => _statusPanel(snapshot)),
       const SizedBox(height: 14),
-      _heading('GLASS COMMAND CENTRE', 'EBOLA AION smart glasses'),
+      _heading('AR AI SMART GLASSES', 'EBOLA AION smart glasses'),
       ValueListenableBuilder<EbolaGlassStatus>(
         valueListenable: ebolaGlassStatus,
         builder: (_, snapshot, __) => _glassCards(snapshot)),
       const SizedBox(height: 13),
       _quickActions(), const SizedBox(height: 16),
-      _heading('ONE QR • ALL POWER', 'Open the original signed-in QR on your dashboard'),
+      _heading('ONE QR CODE • ALL POWER', 'Open the original signed-in QR on your dashboard'),
       _qrPanel(), const SizedBox(height: 16),
       _heading('EBOLA AI COMPANY OS', 'All requested modules • existing live services'),
       _featureGrid(context), const SizedBox(height: 16),
@@ -55,18 +59,35 @@ class EbolaAionHomeV2 extends StatelessWidget {
       const Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
         Text('EBOLAVERSE', style: TextStyle(fontSize: 29, fontWeight: FontWeight.w900,
           color: Colors.white, letterSpacing: 1.2)),
-        Text('GLASS COMMAND CENTRE', style: TextStyle(color: _red, fontSize: 11,
+        Text('AI AGENTIC AR AI GLASS', style: TextStyle(color: _red, fontSize: 11,
           fontWeight: FontWeight.w800, letterSpacing: 1)),
-        Text('SMART GLASSES • NEON OS', style: TextStyle(color: _muted, fontSize: 10)),
+        Text('BUSINESS OPERATING SYSTEM', style: TextStyle(color: _muted, fontSize: 10)),
       ])),
       const Icon(Icons.memory, color: _green, size: 32),
     ]),
     const SizedBox(height: 8),
-    const Text('ONE QR. ALL POWER.', style: TextStyle(color: _green,
-      fontSize: 17, fontWeight: FontWeight.w900, letterSpacing: 1.3)),
+    const Text('AI EMPOWERS EVERYONE', textAlign: TextAlign.center,
+      style: TextStyle(color: Colors.white, fontWeight: FontWeight.w800, fontSize: 13)),
+    const SizedBox(height: 6),
+    const Text('ONE QR CODE • ALL POWER', textAlign: TextAlign.center, style: TextStyle(color: _green,
+      fontSize: 16, fontWeight: FontWeight.w900, letterSpacing: .7)),
     const SizedBox(height: 3),
     const Text('Scan Once • Open Everything', style: TextStyle(color: _muted, fontSize: 11)),
   ]));
+
+  Widget _healthShortcuts() => _neonBox(child: Column(
+    crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+      _action('FACE AI • CHEHRA360', Icons.face_retouching_natural, () => onService('Face AI'), green: true),
+      const SizedBox(height: 8),
+      Row(children: [
+        Expanded(child: _glassButton('DRIVE360', Icons.directions_car, () => onService('Drive360'))),
+        const SizedBox(width: 8),
+        Expanded(child: _glassButton('MIRROR360', Icons.face, () => onService('Mirror360'))),
+      ]),
+      const SizedBox(height: 8),
+      _action('MY PRIVATE HEALTH REPORTS', Icons.monitor_heart_outlined, () => onService('Health Reports')),
+    ],
+  ));
 
   Widget _statusPanel(EbolaGlassStatus snapshot) => _neonBox(green: true, child: Column(
     crossAxisAlignment: CrossAxisAlignment.stretch, children: [

@@ -11,7 +11,8 @@ import 'ebola_health_report.dart';
 /// Private native SDK pilot. No embedded credentials, reports, or mock readings.
 /// A mobile SDK key or mobile-scoped short-lived token is required.
 class EbolaChehra360Scan extends StatefulWidget {
-  const EbolaChehra360Scan({super.key});
+  const EbolaChehra360Scan({super.key, this.initialMode = 'face'});
+  final String initialMode;
 
   @override
   State<EbolaChehra360Scan> createState() => _EbolaChehra360ScanState();
@@ -25,11 +26,48 @@ class _EbolaChehra360ScanState extends State<EbolaChehra360Scan>
   DateTime? _started;
   Map<String, num> _report = {};
   String _mode = 'face';
+  EbolaHealthSession? _scanSession;
+  bool _saved = false;
+  bool _savingReport = false;
+  Future<void> _saveReport() async {
+    if (_busy || _active || _savingReport || _saved || _scanSession == null || _report.isEmpty) return;
+    final metrics = <String,Object?>{};
+    const fields = <String,List<String>>{
+      'Heart rate':['heart_rate','bpm'], 'Systolic BP estimate':['systolic_bp','mmHg'],
+      'Diastolic BP estimate':['diastolic_bp','mmHg'], 'HRV SDNN':['hrv_sdnn','ms'],
+      'HRV lnRMSSD':['hrv_lnrmssd',''], 'Breathing rate':['breathing_rate','breaths/min'],
+      'Stress index':['stress_index',''], 'Parasympathetic activity':['parasympathetic_activity',''],
+      'Cardiac workload':['cardiac_workload','mmHg/s'],
+    };
+    for(final e in fields.entries) {
+      final value = _report[e.key];
+      if(value != null && value.isFinite && value >= 0 && value < 100000) {
+        metrics[e.value[0]] = {'value':value,'unit':e.value[1],'source':'camera estimate'};
+      }
+    }
+    if(metrics.isEmpty) return;
+    final agree = await showDialog<bool>(context:context,builder:(ctx)=>AlertDialog(
+      title:const Text('Save to my encrypted Health Vault?'),
+      content:Text('Save ${metrics.length} supported final readings to ${_scanSession!.userCode}. '
+        'Only these numeric measurements are sent to EBOLA. No face photo or video.'),
+      actions:[
+        TextButton(onPressed:()=>Navigator.pop(ctx,false),child:const Text('Cancel')),
+        FilledButton(onPressed:()=>Navigator.pop(ctx,true),child:const Text('Consent & save')),
+      ]));
+    if (agree != true || !mounted) return;
+    setState(()=>_savingReport = true);
+    try {
+      final saved = await Navigator.of(context).push<bool>(MaterialPageRoute(builder:(_)=>
+        EbolaHealthAuth(session:_scanSession,report:{'metrics':metrics})));
+      if (mounted) setState((){_saved = saved == true; _message = _saved ?
+        'Saved to your private Health Vault.' : 'Encrypted save not confirmed; verify account and server.';});
+    } finally { if(mounted) setState(()=>_savingReport=false); }
+  }
   bool _parked = false;
   bool _consent = false;
   String get _modeTitle => _mode == 'driver' ? 'DRIVE360' :
       _mode == 'mirror' ? 'MIRROR360' : 'CHEHRA360';
-  bool get _canStart => _consent && !_busy && !_active && !_polling &&
+  bool get _canStart => _consent && !_busy && !_active && !_polling && !_savingReport &&
       (_mode != 'driver' || _parked);
   bool _busy = false;
   bool _active = false;
@@ -40,6 +78,7 @@ class _EbolaChehra360ScanState extends State<EbolaChehra360Scan>
   @override
   void initState() {
     super.initState();
+    _mode = const ['face','driver','mirror'].contains(widget.initialMode) ? widget.initialMode : 'face';
     WidgetsBinding.instance.addObserver(this);
   }
 
@@ -68,6 +107,7 @@ class _EbolaChehra360ScanState extends State<EbolaChehra360Scan>
     setState(() {
       _busy = true;
       _report = {};
+      _scanSession = null; _saved = false;
       _cancelled = false;
       _message = 'Checking camera and scan license…';
     });
@@ -78,9 +118,11 @@ class _EbolaChehra360ScanState extends State<EbolaChehra360Scan>
         setState(() => _message = 'Camera permission denied. Enable it in Android app settings and retry.');
         return;
       }
-      final key = await Navigator.of(context).push<String>(MaterialPageRoute(builder: (_) => const EbolaHealthAuth()));
+      final auth = await Navigator.of(context).push<EbolaHealthSession>(MaterialPageRoute(builder: (_) => const EbolaHealthAuth()));
+      final key = auth?.token;
       if (!mounted || _cancelled) return;
-      if (key == null) { setState(() => _message = 'Authorization cancelled. Please sign in and retry.'); return; }
+      if (auth == null || key == null) { setState(() => _message = 'Authorization cancelled. Please sign in and retry.'); return; }
+      _scanSession = EbolaHealthSession(userCode:auth.userCode, fullName:auth.fullName, binding:auth.binding);
       _ownsSession = true;
       final result = await ShenaiSdk.initialize(key, _profile(),
         settings: InitializationSettings(
@@ -122,7 +164,7 @@ class _EbolaChehra360ScanState extends State<EbolaChehra360Scan>
     await _release();
     if (mounted) setState(() {
       _busy = false;
-      _message = 'Scan closed. Start again when ready.';
+      _message = 'Scan closed. Start again when ready.'; _consent=false; _parked=false;
     });
   }
 
@@ -183,7 +225,7 @@ class _EbolaChehra360ScanState extends State<EbolaChehra360Scan>
   Future<void> _finishWith(String message, Map<String, num> values) async {
     _poll?.cancel();
     if (!mounted || _cancelled) return;
-    setState(() { _active = false; _busy = true; _report = values; _message = message; });
+    setState(() { _active = false; _busy = true; _report = values; _message = message; _consent=false; _parked=false; });
     await _release();
     if (mounted) setState(() => _busy = false);
   }
@@ -248,7 +290,7 @@ class _EbolaChehra360ScanState extends State<EbolaChehra360Scan>
                   ChoiceChip(label: Text(entry.value), selected: _mode == entry.key,
                     onSelected: _busy ? null : (selected) {
                       if (!selected || _mode == entry.key) return;
-                      setState(() { _mode = entry.key; _consent = false; _parked = false; _message = ''; });
+                      setState(() { _mode = entry.key; _consent = false; _parked = false; _message = ''; _report = {}; _scanSession = null; _saved = false; });
                     }),
               ]),
               if (_mode == 'driver') ...[
@@ -264,13 +306,17 @@ class _EbolaChehra360ScanState extends State<EbolaChehra360Scan>
                 value: _consent,
                 onChanged: _busy ? null : (value) => setState(() => _consent = value ?? false),
                 title: const Text('I consent to camera processing for this scan.'),
-                subtitle: const Text('The SDK requires an internet license check. No report is uploaded by this app.'),
+                subtitle: const Text('The SDK requires an internet license check. Report stays on screen unless you explicitly consent to encrypted saving.'),
               ),
               FilledButton(onPressed: _canStart ? _start : null,
                 child: Text(_busy ? 'PLEASE WAIT…' : 'START HEALTH SCAN')),
               if (_busy) const LinearProgressIndicator(),
               if (_message.isNotEmpty) Padding(padding: const EdgeInsets.only(top: 16),
                 child: Text(_message)),
+              if (_scanSession != null) Text('Verified member: ${_scanSession!.fullName} • ${_scanSession!.userCode}'),
+              if (_report.isNotEmpty && _scanSession != null)
+                FilledButton.icon(onPressed: _busy || _saved || _savingReport ? null : _saveReport,
+                  icon: const Icon(Icons.lock_outline),label: Text(_saved ? 'SAVED PRIVATELY' : 'SAVE MY ENCRYPTED REPORT')),
               EbolaHealthReport(values: _report),
               TextButton(onPressed: _busy ? null : openAppSettings,
                 child: const Text('Android camera settings')),

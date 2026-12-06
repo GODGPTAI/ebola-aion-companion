@@ -5,13 +5,14 @@ publish_to: 'none'
 version: 0.1.2+3
 
 environment:
-  sdk: '>=3.3.0 <4.0.0'
+  sdk: '>=3.4.0 <4.0.0'
 
 dependencies:
   shenai_sdk: 3.1.18
 
   moyoung_glasses_ble_plugin: 1.4.0
   webview_flutter: ^4.10.0
+  share_plus: 11.1.0
   flutter:
     sdk: flutter
   ebola_wearable_sdk:
