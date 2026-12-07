@@ -25,6 +25,11 @@ void main() {
     await tester.pumpWidget(MaterialApp(home:Scaffold(body:EbolaAionHomeV2(
       onGlasses:(){},onMainchat:(){},onDashboard:(){},onService:selected.add,sessionDuration:'00:00:00'))));
     expect(find.text('AI EMPOWERS EVERYONE'),findsOneWidget);
+    final home = find.byType(EbolaAionHomeV2);
+    final wrapper = tester.widget<Container>(find.descendant(of: home, matching: find.byType(Container)).first);
+    expect(wrapper.color, Colors.white);
+    final brand = tester.widget<Text>(find.text('EBOLAVERSE'));
+    expect(brand.style?.color, const Color(0xFFD00029));
     expect(find.text('GLASS COMMAND CENTRE'),findsNothing);
     final face=find.text('FACE AI • CHEHRA360');
     await tester.ensureVisible(face);await tester.tap(face);await tester.pump();

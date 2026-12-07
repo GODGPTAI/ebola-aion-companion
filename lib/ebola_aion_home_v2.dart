@@ -1,13 +1,14 @@
-// EBOLA AION neon development dashboard. Visual data is NOT simulated hardware telemetry.
+// EBOLA AION red-white development dashboard. Visual data is NOT simulated hardware telemetry.
 // Hardware operations are delegated to the existing camera probe.
 import 'package:flutter/material.dart';
 import 'ebola_glass_status.dart';
 
-const Color _bg = Color(0xFF080609);
-const Color _panel = Color(0xFF190C13);
-const Color _red = Color(0xFFFF1739);
-const Color _green = Color(0xFF39FF73);
-const Color _muted = Color(0xFFC8B8C1);
+const Color _bg = Color(0xFFFFFFFF);
+const Color _panel = Color(0xFFFFFFFF);
+const Color _red = Color(0xFFD00029);
+const Color _green = Color(0xFF087D36);
+const Color _ink = Color(0xFF242024);
+const Color _muted = Color(0xFF665B60);
 
 class EbolaAionHomeV2 extends StatelessWidget {
   final VoidCallback onGlasses;
@@ -31,7 +32,7 @@ class EbolaAionHomeV2 extends StatelessWidget {
       _heading('EBOLA HEALTH AI', 'Phone camera wellness screening'),
       _healthShortcuts(), const SizedBox(height: 14),
       _neonBox(child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-        const Text('EBOLA VOICE', style: TextStyle(color: Colors.white, fontSize: 21, fontWeight: FontWeight.w900)),
+        const Text('EBOLA VOICE', style: TextStyle(color: _red, fontSize: 21, fontWeight: FontWeight.w900)),
         const SizedBox(height: 5),
         const Text('Your personal AI voice agent • AI shop assistant', style: TextStyle(color: _muted, fontSize: 12)),
         const SizedBox(height: 10),
@@ -69,18 +70,18 @@ class EbolaAionHomeV2 extends StatelessWidget {
       const SizedBox(width: 10),
       const Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
         Text('EBOLAVERSE', style: TextStyle(fontSize: 29, fontWeight: FontWeight.w900,
-          color: Colors.white, letterSpacing: 1.2)),
+          color: _red, letterSpacing: 1.2)),
         Text('AI AGENTIC AR AI GLASS', style: TextStyle(color: _red, fontSize: 11,
           fontWeight: FontWeight.w800, letterSpacing: 1)),
         Text('BUSINESS OPERATING SYSTEM', style: TextStyle(color: _muted, fontSize: 10)),
       ])),
-      const Icon(Icons.memory, color: _green, size: 32),
+      const Icon(Icons.memory, color: _red, size: 32),
     ]),
     const SizedBox(height: 8),
     const Text('AI EMPOWERS EVERYONE', textAlign: TextAlign.center,
-      style: TextStyle(color: Colors.white, fontWeight: FontWeight.w800, fontSize: 13)),
+      style: TextStyle(color: _ink, fontWeight: FontWeight.w800, fontSize: 13)),
     const SizedBox(height: 6),
-    const Text('ONE QR CODE • ALL POWER', textAlign: TextAlign.center, style: TextStyle(color: _green,
+    const Text('ONE QR CODE • ALL POWER', textAlign: TextAlign.center, style: TextStyle(color: _red,
       fontSize: 16, fontWeight: FontWeight.w900, letterSpacing: .7)),
     const SizedBox(height: 3),
     const Text('Scan Once • Open Everything', style: TextStyle(color: _muted, fontSize: 11)),
@@ -88,7 +89,7 @@ class EbolaAionHomeV2 extends StatelessWidget {
 
   Widget _healthShortcuts() => _neonBox(child: Column(
     crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-      _action('FACE AI • CHEHRA360', Icons.face_retouching_natural, () => onService('Face AI'), green: true),
+      _action('FACE AI • CHEHRA360', Icons.face_retouching_natural, () => onService('Face AI')),
       const SizedBox(height: 8),
       Row(children: [
         Expanded(child: _glassButton('DRIVE360', Icons.directions_car, () => onService('Drive360'))),
@@ -108,7 +109,7 @@ class EbolaAionHomeV2 extends StatelessWidget {
       _Tag(snapshot.connected ? 'CONNECTED' : 'NOT CONNECTED', green: snapshot.connected)]),
     const SizedBox(height: 10),
     LinearProgressIndicator(value: snapshot.discoveryPercent / 100, minHeight: 7,
-      backgroundColor: const Color(0xFF38202A),
+      backgroundColor: const Color(0xFFF3DFE3),
       color: _green, borderRadius: const BorderRadius.all(Radius.circular(8))),
     const SizedBox(height: 8),
     Text('DISCOVERY ${snapshot.discoveryPercent}% • ${snapshot.phase}',
@@ -136,7 +137,7 @@ class EbolaAionHomeV2 extends StatelessWidget {
     return Row(mainAxisSize: MainAxisSize.min, children: [
       SizedBox(width: 42, height: 42, child: Stack(alignment: Alignment.center, children: [
         SizedBox(width: 40, height: 40, child: CircularProgressIndicator(value: value == null ? 0.0 : value / 100,
-          strokeWidth: 3, backgroundColor: const Color(0xFF38202A), color: _green)),
+          strokeWidth: 3, backgroundColor: const Color(0xFFF3DFE3), color: _green)),
         Text(value == null ? '—' : '$value%', style: const TextStyle(color: _green, fontSize: 10, fontWeight: FontWeight.bold)),
       ])), const SizedBox(width: 6), const Text('Glass battery', style: TextStyle(color: _green, fontSize: 11)),
     ]);
@@ -150,7 +151,7 @@ class EbolaAionHomeV2 extends StatelessWidget {
     child: _neonBox(padding: 10, child: Column(children: [
       SizedBox(height: 69, child: Image.asset(asset, fit: BoxFit.contain,
         errorBuilder: (_, __, ___) => const Icon(Icons.visibility, color: _red, size: 54))),
-      Text(title, style: const TextStyle(color: Colors.white, fontSize: 14,
+      Text(title, style: const TextStyle(color: _ink, fontSize: 14,
         fontWeight: FontWeight.w900)),
       const SizedBox(height: 4),
       Text(status, maxLines: 2, textAlign: TextAlign.center,
@@ -161,8 +162,8 @@ class EbolaAionHomeV2 extends StatelessWidget {
   );
 
   Widget _quickActions() => _neonBox(child: Column(children: [
-    const Row(children: [Icon(Icons.flash_on, color: _green), SizedBox(width: 7),
-      Text('CAMERA • VOICE • MEDIA', style: TextStyle(color: Colors.white,
+    const Row(children: [Icon(Icons.flash_on, color: _red), SizedBox(width: 7),
+      Text('CAMERA • VOICE • MEDIA', style: TextStyle(color: _ink,
         fontWeight: FontWeight.w900)), Spacer(), _Tag('HARDWARE TEST', green: false)]),
     const SizedBox(height: 12),
     LayoutBuilder(builder: (context, c) {
@@ -191,7 +192,7 @@ class EbolaAionHomeV2 extends StatelessWidget {
 
   Widget _qrPanel() => _neonBox(child: Row(children: [
     InkWell(onTap: onDashboard, child: Container(width: 104, height: 112,
-      decoration: BoxDecoration(color: const Color(0xFF290D16),
+      decoration: BoxDecoration(color: const Color(0xFFFFF3F5),
         borderRadius: BorderRadius.circular(12), border: Border.all(color: _green)),
       child: const Column(mainAxisAlignment: MainAxisAlignment.center, children: [
         Icon(Icons.qr_code_scanner, color: _green, size: 56),
@@ -199,7 +200,7 @@ class EbolaAionHomeV2 extends StatelessWidget {
       ]))),
     const SizedBox(width: 12),
     Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-      const Text('EXISTING MEMBER QR', style: TextStyle(color: Colors.white,
+      const Text('EXISTING MEMBER QR', style: TextStyle(color: _ink,
         fontWeight: FontWeight.w900, fontSize: 13)),
       const SizedBox(height: 5),
       const Text('No replacement or synthetic QR. The server dashboard holds the original sponsor and payment identity.',
@@ -261,7 +262,7 @@ class EbolaAionHomeV2 extends StatelessWidget {
     crossAxisAlignment: CrossAxisAlignment.start, children: [
     const Row(children: [Icon(Icons.medical_services, color: _green, size: 28),
       SizedBox(width: 9), Expanded(child: Text('EBOLA RELIEF 8.5 • 100 ml',
-        style: TextStyle(color: Colors.white, fontSize: 16, fontWeight: FontWeight.w900)))]),
+        style: TextStyle(color: _ink, fontSize: 16, fontWeight: FontWeight.w900)))]),
     const SizedBox(height: 8),
     const Text('MRP ₹999 + applicable taxes. Seller availability, location, stock and account eligibility must be verified live.',
       style: TextStyle(color: _muted, fontSize: 11)),
@@ -281,38 +282,38 @@ class EbolaAionHomeV2 extends StatelessWidget {
   Widget _heading(String text, String sub) => Padding(
     padding: const EdgeInsets.only(left: 2, bottom: 9), child: Column(
       crossAxisAlignment: CrossAxisAlignment.start, children: [
-      Text(text, style: const TextStyle(color: Colors.white,
+      Text(text, style: const TextStyle(color: _ink,
         fontSize: 15, fontWeight: FontWeight.w900, letterSpacing: .6)),
       const SizedBox(height: 2),
       Text(sub, style: const TextStyle(color: _muted, fontSize: 10)),
     ]));
 
   Widget _glassButton(String label, IconData icon, VoidCallback onTap,
-      {bool vertical = false}) => Material(color: const Color(0xFF230914),
+      {bool vertical = false}) => Material(color: const Color(0xFFFFFFFF),
     borderRadius: BorderRadius.circular(13), child: InkWell(onTap: onTap,
       borderRadius: BorderRadius.circular(13), child: Container(
       padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 7),
       decoration: BoxDecoration(borderRadius: BorderRadius.circular(13),
         border: Border.all(color: _red, width: 1.3),
-        boxShadow: const [BoxShadow(color: Color(0x44FF153A), blurRadius: 9)]),
+        boxShadow: const [BoxShadow(color: Color(0x12D00029), blurRadius: 9)]),
       child: vertical ? Column(mainAxisAlignment: MainAxisAlignment.center, children: [
         Icon(icon, color: _red, size: 27), const SizedBox(height: 6),
         Text(label, maxLines: 2, overflow: TextOverflow.ellipsis,
-          textAlign: TextAlign.center, style: const TextStyle(color: Colors.white,
+          textAlign: TextAlign.center, style: const TextStyle(color: _ink,
             fontSize: 10, fontWeight: FontWeight.w800)),
       ]) : Row(mainAxisAlignment: MainAxisAlignment.center, children: [
         Icon(icon, color: _red, size: 25), const SizedBox(width: 8),
         Flexible(child: Text(label, maxLines: 2, textAlign: TextAlign.center,
-          style: const TextStyle(color: Colors.white, fontSize: 11,
+          style: const TextStyle(color: _ink, fontSize: 11,
             fontWeight: FontWeight.w800))),
       ]))));
 
   Widget _action(String label, IconData icon, VoidCallback onTap, {bool green = false}) =>
     SizedBox(height: 42, child: FilledButton.icon(onPressed: onTap,
-      style: FilledButton.styleFrom(backgroundColor: green ? const Color(0xFF116929) : const Color(0xFFAD0723),
+      style: FilledButton.styleFrom(backgroundColor: _red,
         foregroundColor: Colors.white, padding: const EdgeInsets.symmetric(horizontal: 8),
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12),
-          side: BorderSide(color: green ? _green : _red))),
+          side: BorderSide(color: _red))),
       icon: Icon(icon, size: 18), label: Text(label, maxLines: 1,
         overflow: TextOverflow.ellipsis, style: const TextStyle(fontWeight: FontWeight.w800,
           fontSize: 10))));
@@ -321,10 +322,10 @@ class EbolaAionHomeV2 extends StatelessWidget {
     Container(width: double.infinity, padding: EdgeInsets.all(padding),
       decoration: BoxDecoration(color: _panel, borderRadius: BorderRadius.circular(19),
         gradient: const LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight,
-          colors: [Color(0xFF320914), Color(0xFF0D0A0F)]),
+          colors: [Color(0xFFFFFFFF), Color(0xFFFFF8F9)]),
         border: Border.all(color: green ? _green : _red, width: 1.5),
-        boxShadow: [BoxShadow(color: green ? const Color(0x6639FF73) : const Color(0x66FF1739),
-          blurRadius: 12, spreadRadius: 1)]), child: child);
+        boxShadow: [BoxShadow(color: green ? const Color(0x18087D36) : const Color(0x18D00029),
+          blurRadius: 8, spreadRadius: 0)]), child: child);
 }
 
 class _Tag extends StatelessWidget {
@@ -334,9 +335,9 @@ class _Tag extends StatelessWidget {
   @override Widget build(BuildContext context) => Container(
     padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 5),
     decoration: BoxDecoration(borderRadius: BorderRadius.circular(9),
-      color: green ? const Color(0xFF06361B) : const Color(0xFF45121C),
+      color: green ? const Color(0xFFE7F7ED) : const Color(0xFFFFE8ED),
       border: Border.all(color: green ? _green : _red)),
-    child: Text(label, style: TextStyle(color: green ? _green : const Color(0xFFFF8A9B),
+    child: Text(label, style: TextStyle(color: green ? _green : const Color(0xFF94001E),
       fontWeight: FontWeight.w900, fontSize: 9)));
 }
 
@@ -346,9 +347,9 @@ class _StateChip extends StatelessWidget {
   const _StateChip(this.label, this.icon);
   @override Widget build(BuildContext context) => Container(
     padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 7),
-    decoration: BoxDecoration(color: const Color(0xFF20141B),
+    decoration: BoxDecoration(color: const Color(0xFFFFF5F6),
       borderRadius: BorderRadius.circular(10),
-      border: Border.all(color: const Color(0xFF793141))),
+      border: Border.all(color: const Color(0xFFF1CDD4))),
     child: Row(mainAxisSize: MainAxisSize.min, children: [
       Icon(icon, color: _muted, size: 15), const SizedBox(width: 5),
       Text(label, style: const TextStyle(color: _muted, fontSize: 10)),

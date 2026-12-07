@@ -14,9 +14,9 @@ import 'ebola_health_auth.dart';
 import 'ebola_referral_card.dart';
 import 'ebola_voice_screen.dart';
 
-const Color _red = Color(0xFFE9002E);
-const Color _darkRed = Color(0xFF760009);
-const Color _paper = Color(0xFF080609);
+const Color _red = Color(0xFFD00029);
+const Color _darkRed = Color(0xFF94001E);
+const Color _paper = Color(0xFFFFFFFF);
 const Color _ink = Color(0xFF24272B);
 
 void main() => runApp(const EbolaAionRedWhiteApp());
@@ -32,7 +32,8 @@ class EbolaAionRedWhiteApp extends StatelessWidget {
       scaffoldBackgroundColor: _paper,
       colorScheme: ColorScheme.fromSeed(seedColor: _red, primary: _red,
         surface: Colors.white),
-      appBarTheme: const AppBarTheme(backgroundColor: Color(0xFF4A0719),
+      navigationBarTheme: NavigationBarThemeData(iconTheme: WidgetStateProperty.resolveWith((states) => IconThemeData(color: states.contains(WidgetState.selected) ? _red : _ink))),
+      appBarTheme: const AppBarTheme(backgroundColor: Color(0xFFD00029),
         foregroundColor: Colors.white, elevation: 0),
     ),
     home: const _Shell(),
@@ -169,9 +170,9 @@ class _ShellState extends State<_Shell> with WidgetsBindingObserver {
           setState(() => _tab=index);
           _event('Opened ${['Device','EBOLAPE','EBOLAVERSE','Health','Vault'][index]} tab');
         },
-        indicatorColor: const Color(0xFF692032),
-        backgroundColor: const Color(0xFF130B12),
-        labelTextStyle: WidgetStateProperty.all(const TextStyle(color: Colors.white, fontSize: 10)),
+        indicatorColor: const Color(0xFFFFE5EA),
+        backgroundColor: const Color(0xFFFFFFFF),
+        labelTextStyle: WidgetStateProperty.resolveWith((states) => TextStyle(color: states.contains(WidgetState.selected) ? _red : _ink, fontSize: 10, fontWeight: states.contains(WidgetState.selected) ? FontWeight.bold : FontWeight.normal)),
         destinations: const [
           NavigationDestination(icon: Icon(Icons.visibility_outlined),
             selectedIcon: Icon(Icons.visibility), label:'Home'),
@@ -430,12 +431,12 @@ class _ShellState extends State<_Shell> with WidgetsBindingObserver {
         onTap:()=>_homeService('Health Reports')),
       const SizedBox(height: 14),
       const Text('Heart rate and other readings: Not measured until a completed scan. Open private reports for saved history.',
-        style: TextStyle(color: Color(0xFFCAD4D7))),
+        style: TextStyle(color: Color(0xFF665B60))),
       const SizedBox(height: 8),
       const Text('Use a supported Android phone and good front lighting. '
         'Readings depend on the licensed SDK, signal quality and device. '
         'Not a medical diagnosis or fitness-to-drive decision.',
-        style: TextStyle(color: Color(0xFFCAD4D7))),
+        style: TextStyle(color: Color(0xFF665B60))),
     ],
   );
 
@@ -628,7 +629,7 @@ class _RoundBrand extends StatelessWidget{
   const _RoundBrand();
   @override Widget build(BuildContext context)=>Container(width:44,height:44,
     decoration:BoxDecoration(shape:BoxShape.circle,
-      color:const Color(0xFF29050F),border:Border.all(color:const Color(0xFF39FF73),width:1.5)),
+      color:const Color(0xFFFFFFFF),border:Border.all(color:const Color(0xFFD00029),width:1.5)),
     child:ClipOval(child:Image.asset('assets/images/EBOLA.png',fit:BoxFit.contain,
       errorBuilder: (_, __, ___) => const Icon(Icons.auto_awesome,color:_red,size:27))));
 }
@@ -641,8 +642,8 @@ class _SectionHeader extends StatelessWidget{
         borderRadius:BorderRadius.circular(14)),child:Icon(icon,color:_red)),
       const SizedBox(width:10), Expanded(child:Column(crossAxisAlignment:CrossAxisAlignment.start,
       children:[Text(title,style:const TextStyle(fontSize:17,
-        fontWeight:FontWeight.w900,color:Colors.white)),
-        Text(subtitle,style:const TextStyle(fontSize:12,color:Color(0xFFCAD4D7)))]))]));
+        fontWeight:FontWeight.w900,color:_ink)),
+        Text(subtitle,style:const TextStyle(fontSize:12,color:Color(0xFF665B60)))]))]));
 }
 class _Panel extends StatelessWidget{
   final List<Widget> children;

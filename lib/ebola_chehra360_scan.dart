@@ -111,17 +111,24 @@ class _EbolaChehra360ScanState extends State<EbolaChehra360Scan>
       _cancelled = false;
       _message = 'Checking camera and scan license…';
     });
+    var stage = 'camera permission';
     try {
       final permission = await Permission.camera.request();
       if (!mounted || _cancelled) return;
       if (!permission.isGranted) {
-        setState(() => _message = 'Camera permission denied. Enable it in Android app settings and retry.');
+        setState(() => _message = permission.isPermanentlyDenied
+          ? 'Camera permission blocked. Open Android camera settings below, allow Camera, then retry.'
+          : 'Camera permission denied. Allow access to the phone camera and retry.');
         return;
       }
+      stage = 'secure server authorization';
+      setState(() => _message = 'Camera permission granted. Verifying EBOLA login and scan authorization…');
       final auth = await Navigator.of(context).push<EbolaHealthSession>(MaterialPageRoute(builder: (_) => const EbolaHealthAuth()));
       final key = auth?.token;
       if (!mounted || _cancelled) return;
       if (auth == null || key == null) { setState(() => _message = 'Authorization cancelled. Please sign in and retry.'); return; }
+      stage = 'licensed camera SDK initialization';
+      setState(() => _message = 'Authorization received. Starting the licensed phone-camera SDK…');
       _scanSession = EbolaHealthSession(userCode:auth.userCode, fullName:auth.fullName, binding:auth.binding);
       _ownsSession = true;
       final result = await ShenaiSdk.initialize(key, _profile(),
@@ -134,21 +141,22 @@ class _EbolaChehra360ScanState extends State<EbolaChehra360Scan>
       );
       if (!mounted || _cancelled) return;
       if (result != InitializationResult.success) {
-        setState(() => _message = 'Scan license or initialization failed. Check internet or contact EBOLA support.');
+        setState(() => _message = 'SDK initialization did not succeed (${result.toString().split('.').last}). Check mobile license, internet and device support.');
         return;
       }
+      stage = 'measurement setup';
       await ShenaiSdk.setMeasurementPreset(MeasurementPreset.oneMinuteAllMetrics);
       if (!mounted || _cancelled) return;
       setState(() {
         _report = {};
         _progress = null;
         _active = true;
-        _message = '';
+        _message = 'Camera ready. Follow the SDK instructions and press its Start button.';
       });
       _started = DateTime.now();
       _poll = Timer.periodic(const Duration(seconds: 1), (_) => unawaited(_tick()));
     } catch (_) {
-      if (mounted) setState(() => _message = 'Unable to initialize face scan. Check device support and internet.');
+      if (mounted) setState(() => _message = 'Unable to complete $stage. Check device support and internet, then retry.');
     } finally {
       if (!_active || _cancelled || !mounted) await _release();
       if (mounted) setState(() => _busy = false);
@@ -277,12 +285,12 @@ class _EbolaChehra360ScanState extends State<EbolaChehra360Scan>
                   child: const Text('END SCAN / CLOSE CAMERA'))),
             ])
           : ListView(padding: const EdgeInsets.all(22), children: [
-              const Icon(Icons.face_retouching_natural, size: 82, color: Color(0xFFE9002E)),
+              const Icon(Icons.face_retouching_natural, size: 82, color: Color(0xFFD00029)),
               const SizedBox(height: 12),
               Text('$_modeTitle private scan', textAlign: TextAlign.center,
                 style: TextStyle(fontSize: 27, fontWeight: FontWeight.bold)),
               const SizedBox(height: 10),
-              const Text('Use your phone camera. The licensed SDK guides positioning, signal quality and shows available results. Not for diagnosis or treatment.'),
+              const Text('Use your FRONT phone camera (not the glasses camera). Allow camera permission, sign in to your EBOLA account, then follow the licensed camera instructions. Not for diagnosis or treatment.'),
               const SizedBox(height: 16),
               const Text('Choose scan mode'),
               Wrap(spacing: 8, runSpacing: 8, children: [
@@ -319,7 +327,7 @@ class _EbolaChehra360ScanState extends State<EbolaChehra360Scan>
                   icon: const Icon(Icons.lock_outline),label: Text(_saved ? 'SAVED PRIVATELY' : 'SAVE MY ENCRYPTED REPORT')),
               EbolaHealthReport(values: _report),
               TextButton(onPressed: _busy ? null : openAppSettings,
-                child: const Text('Android camera settings')),
+                child: const Text('OPEN ANDROID CAMERA SETTINGS')),
             ]),
       ),
     ),

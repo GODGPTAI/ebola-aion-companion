@@ -6,7 +6,7 @@ manifest=app/'android/app/src/main/AndroidManifest.xml'
 if not manifest.exists():
     sys.exit('ERROR: Android manifest missing: run flutter create first')
 content=manifest.read_text(encoding='utf-8')
-permissions=['android.permission.BLUETOOTH_SCAN','android.permission.BLUETOOTH_CONNECT','android.permission.ACCESS_FINE_LOCATION','android.permission.ACCESS_WIFI_STATE','android.permission.CHANGE_WIFI_STATE','android.permission.INTERNET']
+permissions=['android.permission.BLUETOOTH_SCAN','android.permission.BLUETOOTH_CONNECT','android.permission.ACCESS_FINE_LOCATION','android.permission.ACCESS_WIFI_STATE','android.permission.CHANGE_WIFI_STATE','android.permission.INTERNET','android.permission.CAMERA']
 # Android namespace exists in generated Flutter manifest.
 for p in permissions:
     if f'android:name="{p}"' not in content:
@@ -32,7 +32,7 @@ for path in gradles:
     found.append(str(path))
 if not found: sys.exit('ERROR: Android Gradle build file missing')
 print('PASS Android manifest well-formed')
-print('PASS required BLE/WiFi/Internet permissions present')
+print('PASS required BLE/WiFi/Internet/Camera permissions present')
 print('PASS minSdkVersion 24 set:', ', '.join(found))
 print('NOTE: Android 12+ Bluetooth permissions still require runtime consent in app.')
 

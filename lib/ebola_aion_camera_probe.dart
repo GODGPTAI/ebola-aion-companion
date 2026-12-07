@@ -1104,10 +1104,10 @@ class _EbolaAionCameraProbeState extends State<EbolaAionCameraProbe> with Widget
     super.dispose();
   }
 
-  static const _neon = Color(0xFF39FF93);
-  static const _night = Color(0xFF090B12);
-  static const _panel = Color(0xFF151A26);
-  static const _muted = Color(0xFF9BA8BA);
+  static const _neon = Color(0xFFD00029);
+  static const _night = Color(0xFFFFFFFF);
+  static const _panel = Color(0xFFFFF2F4);
+  static const _muted = Color(0xFF665B60);
 
   int? get _batteryPercent {
     if (!_connected) return null;
@@ -1123,7 +1123,7 @@ class _EbolaAionCameraProbeState extends State<EbolaAionCameraProbe> with Widget
       Container(decoration: BoxDecoration(shape: BoxShape.circle,
         boxShadow: percent == null ? [] : [BoxShadow(color: tone.withOpacity(.15), blurRadius: 18)])),
       SizedBox(width: 80, height: 80, child: CircularProgressIndicator(value: percent == null ? 0.0 : percent / 100,
-        strokeWidth: 5, backgroundColor: const Color(0xFF303A48), color: tone)),
+        strokeWidth: 5, backgroundColor: const Color(0xFFF3DFE3), color: tone)),
       Column(mainAxisSize: MainAxisSize.min, children: [
         Icon(percent == null ? Icons.battery_unknown : Icons.battery_charging_full, color: tone, size: 19),
         Text(percent == null ? '—' : '$percent%', style: TextStyle(color: tone, fontSize: 20, fontWeight: FontWeight.w800)),
@@ -1139,7 +1139,7 @@ class _EbolaAionCameraProbeState extends State<EbolaAionCameraProbe> with Widget
       child: Column(mainAxisSize: MainAxisSize.min, children: [
         Icon(icon, size: 28, color: action == null ? _muted : _neon),
         const SizedBox(height: 7), Text(label, textAlign: TextAlign.center,
-          style: TextStyle(color: action == null ? _muted : Colors.white, fontSize: 11, fontWeight: FontWeight.w600)),
+          style: TextStyle(color: action == null ? _muted : const Color(0xFF242024), fontSize: 11, fontWeight: FontWeight.w600)),
       ]))))));
 
   Widget _neonGallery() {
@@ -1195,20 +1195,20 @@ class _EbolaAionCameraProbeState extends State<EbolaAionCameraProbe> with Widget
   Widget _cameraBody(BuildContext context) {
     if (_showDiagnostics) return _diagnosticScreen(context);
     final canCapture = !_busy && !_voiceExecuting && _connected && _cameraConsent;
-    return Theme(data: ThemeData(useMaterial3: true, brightness: Brightness.dark,
-      scaffoldBackgroundColor: _night, colorScheme: ColorScheme.fromSeed(seedColor: _neon, brightness: Brightness.dark),
-      appBarTheme: const AppBarTheme(backgroundColor: _night, foregroundColor: Colors.white)),
+    return Theme(data: ThemeData(useMaterial3: true, brightness: Brightness.light,
+      scaffoldBackgroundColor: _night, colorScheme: ColorScheme.fromSeed(seedColor: _neon, brightness: Brightness.light),
+      appBarTheme: const AppBarTheme(backgroundColor: _neon, foregroundColor: Colors.white)),
       child: Scaffold(appBar: AppBar(leading: widget.onClose == null ? null : IconButton(icon: const Icon(Icons.arrow_back), onPressed: _handleBack), title: const Text('EBOLAVERSE'), actions: [
         IconButton(tooltip: 'Device support', icon: const Icon(Icons.settings_outlined),
           onPressed: () { if (_voiceSessionActive) unawaited(_stopVoiceSession('Voice paused for support.')); setState(() => _showDiagnostics = true); }),
       ]), body: ListView(padding: const EdgeInsets.fromLTRB(16, 10, 16, 28), children: [
         Container(padding: const EdgeInsets.all(18), decoration: BoxDecoration(
-          gradient: const LinearGradient(colors: [Color(0xFF18282A), Color(0xFF151421)], begin: Alignment.topLeft, end: Alignment.bottomRight),
+          gradient: const LinearGradient(colors: [Color(0xFFFFF2F4), Color(0xFFFFFFFF)], begin: Alignment.topLeft, end: Alignment.bottomRight),
           borderRadius: BorderRadius.circular(25), border: Border.all(color: _neon.withOpacity(.24))), child: Column(children: [
             Row(children: [Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              const Text('EBOLA AION G1', style: TextStyle(color: Colors.white, fontSize: 22, fontWeight: FontWeight.w900)),
-              const SizedBox(height: 8), Row(children: [Icon(Icons.circle, size: 10, color: _connected ? _neon : _muted), const SizedBox(width: 7),
-                Expanded(child: Text(_connected ? 'Connected' : 'Not connected', style: TextStyle(color: _connected ? _neon : _muted, fontWeight: FontWeight.bold)))]),
+              const Text('EBOLA AION G1', style: TextStyle(color: _neon, fontSize: 22, fontWeight: FontWeight.w900)),
+              const SizedBox(height: 8), Row(children: [Icon(Icons.circle, size: 10, color: _connected ? const Color(0xFF087D36) : _muted), const SizedBox(width: 7),
+                Expanded(child: Text(_connected ? 'Connected' : 'Not connected', style: TextStyle(color: _connected ? const Color(0xFF087D36) : _muted, fontWeight: FontWeight.bold)))]),
               const SizedBox(height: 4), Text(_connected ? 'Camera link • ready for consent' : _scanPhase, style: const TextStyle(color: _muted, fontSize: 12)),
             ])), _batteryRing()]),
             const SizedBox(height: 12),

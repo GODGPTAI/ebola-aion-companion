@@ -53,6 +53,7 @@ class _EbolaHealthAuthState extends State<EbolaHealthAuth> {
   String? _error;
   String _status = 'Connecting to your EBOLA account…';
   int _attempt = 0;
+  String? _pendingFinishedUrl;
   bool _trusted(String url) {
     final u = Uri.tryParse(url);
     return u != null && u.scheme == 'https' &&
@@ -101,6 +102,7 @@ class _EbolaHealthAuthState extends State<EbolaHealthAuth> {
   Future<void> _load() async {
     if (!mounted || _done) return;
     _attempt++;
+    _pendingFinishedUrl = null;
     _submitted = false;
     setState(() { _loading = true; _error = null;
       _status = 'Connecting to your EBOLA account…'; });
@@ -109,7 +111,10 @@ class _EbolaHealthAuthState extends State<EbolaHealthAuth> {
     catch (_) { _fail('Unable to open the EBOLA service. Retry.'); }
   }
   Future<void> _finished(String url) async {
-    if (!mounted || _done || _reading || !_trusted(url)) return;
+    if (!mounted || _done || !_trusted(url)) return;
+    // A POST response can finish before the first onPageFinished handler returns.
+    // Queue it instead of silently dropping the authorization result.
+    if (_reading) { _pendingFinishedUrl = url; return; }
     _reading = true;
     final attempt = _attempt;
     try {
@@ -148,7 +153,6 @@ class _EbolaHealthAuthState extends State<EbolaHealthAuth> {
         final fields = jsonEncode({'health_binding':session!.binding,
           'consent':'1','report':jsonEncode(widget.report)});
         // Same-origin POST; never put health data or binding in a URL.
-        _reading = false;
         await _web.runJavaScript('''(() => {
           const form=document.createElement('form');form.method='POST';
           form.action=location.href;
@@ -163,7 +167,6 @@ class _EbolaHealthAuthState extends State<EbolaHealthAuth> {
         _submitted = true;
         setState(() { _loading = true; _status = 'Requesting secure mobile scan authorization…'; });
         _arm();
-        _reading = false;
         await _web.runJavaScript('document.getElementById("ebola-token-form").submit()');
         return;
       }
@@ -187,7 +190,12 @@ class _EbolaHealthAuthState extends State<EbolaHealthAuth> {
       _fail(detail is String && detail.length <= 300 ? detail :
         'The authorization endpoint returned a blank or unexpected page. Check server deployment.');
     } catch (_) { if (attempt == _attempt) _fail('Unable to read the EBOLA service response.'); }
-    finally { _reading = false; }
+    finally {
+      _reading = false;
+      final pending = _pendingFinishedUrl;
+      _pendingFinishedUrl = null;
+      if (mounted && !_done && pending != null) unawaited(_finished(pending));
+    }
   }
   void _complete(Object result) {
     if (!mounted || _done) return;

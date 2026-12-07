@@ -5,6 +5,8 @@ import 'package:flutter_test/flutter_test.dart';
 void main() {
   testWidgets('native face scan requires consent without public credentials',
       (tester) async {
+    await tester.binding.setSurfaceSize(const Size(800, 1400));
+    addTearDown(() => tester.binding.setSurfaceSize(null));
     await tester.pumpWidget(const MaterialApp(home: EbolaChehra360Scan()));
     final start = find.widgetWithText(FilledButton, 'START HEALTH SCAN');
     await tester.ensureVisible(start);

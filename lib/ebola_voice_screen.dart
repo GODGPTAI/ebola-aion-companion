@@ -5,7 +5,7 @@ const _red = Color(0xFFD00029);
 const _deepRed = Color(0xFF94001E);
 const _ink = Color(0xFF242024);
 const _muted = Color(0xFF685B60);
-const _background = Color(0xFFFFF8F9);
+const _background = Color(0xFFFFFFFF);
 
 /// Presentation only. Telephony operations require the separately deployed
 /// authenticated EBOLA VOICE backend. No credentials or provider pricing here.
@@ -140,8 +140,7 @@ class EbolaVoiceScreen extends StatelessWidget {
         body: SafeArea(child: ListView(padding: const EdgeInsets.fromLTRB(12, 12, 12, 24), children: [
           Container(padding: const EdgeInsets.all(16),
             decoration: BoxDecoration(borderRadius: BorderRadius.circular(20),
-              gradient: const LinearGradient(colors: [_deepRed, _red],
-                begin: Alignment.topLeft, end: Alignment.bottomRight)),
+              color: _red),
             child: Row(children: [
               Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                 const Text('EBOLA VOICE', style: TextStyle(color: Colors.white, fontSize: 26, fontWeight: FontWeight.w900)),
