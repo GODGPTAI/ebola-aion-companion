@@ -12,6 +12,7 @@ import 'ebola_aion_camera_probe.dart';
 import 'ebola_chehra360_scan.dart';
 import 'ebola_health_auth.dart';
 import 'ebola_referral_card.dart';
+import 'ebola_voice_screen.dart';
 
 const Color _red = Color(0xFFE9002E);
 const Color _darkRed = Color(0xFF760009);
@@ -156,7 +157,8 @@ class _ShellState extends State<_Shell> with WidgetsBindingObserver {
               Text('AI EMPOWERS EVERYONE', style: TextStyle(fontSize: 10,
                 letterSpacing: 1.4))])),
         ]),
-        actions: [IconButton(tooltip:'KRISHNA AI', onPressed: () => _web(
+        actions: [IconButton(tooltip:'EBOLA VOICE', onPressed:_openEbolaVoice, icon:const Icon(Icons.phone_in_talk)),
+          IconButton(tooltip:'KRISHNA AI', onPressed: () => _web(
           'KRISHNA AI','https://www.ebolascan.online/krishna.php'),
           icon: const Icon(Icons.auto_awesome))],
       ),
@@ -199,12 +201,39 @@ class _ShellState extends State<_Shell> with WidgetsBindingObserver {
       builder: (_) => const EbolaMyAiAccountScreen()));
   }
 
+  Future<void> _openPrivateVault([String mode = 'photo']) async {
+    final uri = Uri.https('www.ebolascan.online', '/relay/secure/camera_vault.php', {'mode':mode});
+    try {
+      if (await launchUrl(uri, mode: LaunchMode.externalApplication)) return;
+    } catch (_) {}
+    if (mounted) ScaffoldMessenger.of(context).showSnackBar(
+      const SnackBar(content: Text('Open EBOLA Private Vault in your phone browser.')));
+  }
+
+  void _openEbolaVoice() {
+    _forgetMember();
+    Navigator.of(context).push(MaterialPageRoute<void>(
+      builder: (voiceContext) => EbolaVoiceScreen(
+        onGlass: () {
+          Navigator.of(voiceContext).pop();
+          _openCamera();
+        },
+        onKrishna: () => _web('KRISHNA AI', 'https://www.ebolascan.online/krishna.php'),
+        onAccount: _openMyAiAccount,
+        onWallet: () => _web('Wallet', 'https://www.ebolascan.online/deposit.php'),
+        onMarketplace: _openVerse,
+      ),
+    ));
+  }
+
   void _homeService(String title) {
+    if (title == 'EBOLA VOICE') { _openEbolaVoice(); return; }
+    if (title == 'Private Vault') { setState(() => _tab=4); return; }
     if (title == 'Gallery') { _openCamera(); return; }
     if (title == 'Face AI') { unawaited(_openHealth('face')); return; }
     if (title == 'Drive360') { unawaited(_openHealth('driver')); return; }
     if (title == 'Mirror360') { unawaited(_openHealth('mirror')); return; }
-    if (title == 'Health Reports') { _web('My private health reports','https://www.ebolascan.online/faceai-scan.php#reportArea'); return; }
+    if (title == 'Health Reports') { _web('My private health reports','https://www.ebolascan.online/ai/health/dashboard.php'); return; }
     if (title == 'Health') { setState(() => _tab = 3); return; }
     if (title == 'EBOLAVERSE') { setState(() => _tab = 2); return; }
     if (title == 'My AI Account') { _forgetMember(); _openMyAiAccount(); return; }
@@ -417,6 +446,8 @@ class _ShellState extends State<_Shell> with WidgetsBindingObserver {
     const SizedBox(height:12),
     _merchantWalletPanel(),
     const SizedBox(height:12),
+    _PrimaryAction(label:'EBOLA VOICE • AI SALESMAN', icon:Icons.phone_in_talk, onTap:_openEbolaVoice),
+    const SizedBox(height:12),
     _GradientHero(title:'CREATE • RENDER • ORGANIZE',
       subtitle:'Use your existing EBOLA media services',icon:Icons.movie_creation_outlined),
     const SizedBox(height:14),
@@ -463,30 +494,42 @@ class _ShellState extends State<_Shell> with WidgetsBindingObserver {
       icon:Icons.lock_person_outlined),
     const SizedBox(height:14),
     _Panel(children:[
-      const _MiniTitle(Icons.verified_user_outlined,'SECURITY STATUS'),
-      const SizedBox(height:12),
-      _StateRow(Icons.lock_outline,'Encrypted local glass files',
-        'Not verified — no new unencrypted files saved by this UI'),
-      _StateRow(Icons.cloud_off_outlined,'Automatic upload',
-        'Disabled until authenticated server integration'),
-      _StateRow(Icons.visibility_off_outlined,'Camera access',
-        'Requires explicit consent inside Glass Camera Controls'),
-      _StateRow(Icons.assignment_outlined,'Audit',
-        'In-app session activity only'),
+      const _MiniTitle(Icons.photo_camera_outlined,'CAMERA & PRIVATE MEDIA'),
       const SizedBox(height:10),
-      _PrimaryAction(label:'OPEN AUTHENTICATED KRISHNA',
-        icon:Icons.shield_outlined,
-        onTap:()=>_web('KRISHNA AI','https://www.ebolascan.online/krishna.php')),
+      _PrimaryAction(label:'PHOTO',icon:Icons.photo_camera,onTap:()=>_openPrivateVault('photo')),
+      const SizedBox(height:8),
+      _PrimaryAction(label:'VIDEO',icon:Icons.videocam,onTap:()=>_openPrivateVault('video')),
+      const SizedBox(height:8),
+      _PrimaryAction(label:'AVATAR IMAGE',icon:Icons.person_outline,onTap:()=>_openPrivateVault('avatar')),
+      const SizedBox(height:8),
+      _PrimaryAction(label:'FACE CAPTURE',icon:Icons.face,onTap:()=>_openPrivateVault('face')),
+      const SizedBox(height:8),
+      _PrimaryAction(label:'GLASS MEDIA • SAVE',icon:Icons.lock_outline,onTap:_openCamera),
+      const SizedBox(height:8),
+      const Text('Save originals to your signed-in Vault. Local device copies are not automatically encrypted.'),
     ]),
     const SizedBox(height:14),
     _Panel(children:[
-      const _MiniTitle(Icons.collections_bookmark_outlined,'PROTECTED MEDIA GALLERY'),
-      const SizedBox(height:12),
-      const Center(child:Icon(Icons.lock_outline,color:_red,size:44)),
+      const _MiniTitle(Icons.badge_outlined,'IDENTITY • PRIVATE KYC'),
+      const SizedBox(height:10),
+      _PrimaryAction(label:'AADHAAR FRONT',icon:Icons.credit_card,onTap:()=>_openPrivateVault('aadhaar_front')),
       const SizedBox(height:8),
-      const Text('Gallery access is not enabled until the secure media API '
-        'and account permissions are verified.',textAlign:TextAlign.center),
-      const SizedBox(height:4),
+      _PrimaryAction(label:'AADHAAR BACK',icon:Icons.credit_card,onTap:()=>_openPrivateVault('aadhaar_back')),
+      const SizedBox(height:8),
+      _PrimaryAction(label:'PAN CARD',icon:Icons.badge_outlined,onTap:()=>_openPrivateVault('pan')),
+      const SizedBox(height:8),
+      _PrimaryAction(label:'OTHER KYC',icon:Icons.folder_open,onTap:()=>_openPrivateVault('kyc')),
+    ]),
+    const SizedBox(height:14),
+    _Panel(children:[
+      const _MiniTitle(Icons.medical_services_outlined,'MEDICAL DOCUMENTS'),
+      const SizedBox(height:10),
+      _PrimaryAction(label:'PRESCRIPTION • OCR',icon:Icons.document_scanner_outlined,onTap:()=>_openPrivateVault('prescription')),
+      const SizedBox(height:8),
+      const Text('Review extracted text before saving. OCR does not verify identity or diagnose disease.'),
+      const SizedBox(height:12),
+      _PrimaryAction(label:'OPEN AUTHENTICATED KRISHNA',icon:Icons.shield_outlined,
+        onTap:()=>_web('KRISHNA AI','https://www.ebolascan.online/krishna.php')),
     ]),
   ]);
 }

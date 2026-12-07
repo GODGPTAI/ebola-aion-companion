@@ -26,8 +26,19 @@ class EbolaAionHomeV2 extends StatelessWidget {
     child: ListView(padding: const EdgeInsets.fromLTRB(12, 12, 12, 30), children: [
       _header(), const SizedBox(height: 12),
       if (memberCard != null) ...[memberCard!, const SizedBox(height: 12)],
+      _action('PRIVATE CAMERA • KYC • PRESCRIPTION', Icons.lock_person_outlined, () => onService('Private Vault')),
+      const SizedBox(height: 14),
       _heading('EBOLA HEALTH AI', 'Phone camera wellness screening'),
       _healthShortcuts(), const SizedBox(height: 14),
+      _neonBox(child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+        const Text('EBOLA VOICE', style: TextStyle(color: Colors.white, fontSize: 21, fontWeight: FontWeight.w900)),
+        const SizedBox(height: 5),
+        const Text('Your personal AI voice agent • AI shop assistant', style: TextStyle(color: _muted, fontSize: 12)),
+        const SizedBox(height: 10),
+        _action('OPEN EBOLA VOICE', Icons.phone_in_talk, () => onService('EBOLA VOICE')),
+        const SizedBox(height: 6),
+        const Text('Design preview • Calling service not active', style: TextStyle(color: _muted, fontSize: 10)),
+      ])), const SizedBox(height: 14),
       ValueListenableBuilder<EbolaGlassStatus>(
         valueListenable: ebolaGlassStatus,
         builder: (_, snapshot, __) => _statusPanel(snapshot)),

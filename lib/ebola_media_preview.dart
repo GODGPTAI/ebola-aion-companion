@@ -3,8 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:video_player/video_player.dart';
 import 'ebola_krishna_media_send.dart';
 
-/// Local-only playback of an imported glass media file. This widget never
-/// uploads media, initiates capture, or sends a BLE write.
+/// Local playback and explicit private Vault save; no background upload.
 class EbolaMediaPreview extends StatefulWidget {
   const EbolaMediaPreview({super.key, required this.file, required this.isVideo});
   final File file;
@@ -49,7 +48,7 @@ class _EbolaMediaPreviewState extends State<EbolaMediaPreview> {
     return Scaffold(
       appBar: AppBar(title: Text(widget.isVideo ? 'Glass Video' : 'Glass Photo'),
           backgroundColor: const Color(0xFF151A26), foregroundColor: Colors.white,
-          actions: [IconButton(tooltip: 'Send glass media to KRISHNA', icon: const Icon(Icons.auto_awesome),
+          actions: [IconButton(tooltip: 'Save media to encrypted private Vault', icon: const Icon(Icons.lock_person_outlined),
             onPressed: () async {
               await _player?.pause();
               if (!context.mounted) return;
