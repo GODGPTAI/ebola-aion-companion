@@ -30,19 +30,34 @@ class EbolaHealthSession {
   }
 }
 
+enum EbolaAccountEntry { session, login, signup }
+
+Uri ebolaAccountEntryUri(EbolaAccountEntry entry) {
+  const host = 'ebolascan.online';
+  switch (entry) {
+    case EbolaAccountEntry.login:
+      return Uri.https(host, '/login.php');
+    case EbolaAccountEntry.signup:
+      return Uri.https(host, '/signup.php', {'ref': 'EBOLA000001'});
+    case EbolaAccountEntry.session:
+      return Uri.https(host, '/ai/health/sdk_token.php', {'view': 'account'});
+  }
+}
+
 /// Existing EBOLA login cookie; never accepts a public SDK key.
 /// Owns a finite loading/error state instead of a silent white WebView.
 class EbolaHealthAuth extends StatefulWidget {
   const EbolaHealthAuth({super.key, this.profileOnly = false,
-    this.session, this.report});
+    this.session, this.report, this.entry = EbolaAccountEntry.session});
   final bool profileOnly;
+  final EbolaAccountEntry entry;
   final EbolaHealthSession? session;
   final Map<String, Object?>? report;
   @override
   State<EbolaHealthAuth> createState() => _EbolaHealthAuthState();
 }
 class _EbolaHealthAuthState extends State<EbolaHealthAuth> {
-  static const _root = 'https://www.ebolascan.online';
+  static const _root = 'https://ebolascan.online';
   static const _path = '/ai/health/sdk_token.php';
   bool get _saving => widget.report != null;
   Uri get _endpoint => Uri.parse('$_root$_path').replace(queryParameters:
@@ -97,9 +112,9 @@ class _EbolaHealthAuthState extends State<EbolaHealthAuth> {
           }
         },
       ));
-    _load();
+    _load(initial: true);
   }
-  Future<void> _load() async {
+  Future<void> _load({bool initial = false}) async {
     if (!mounted || _done) return;
     _attempt++;
     _pendingFinishedUrl = null;
@@ -107,7 +122,9 @@ class _EbolaHealthAuthState extends State<EbolaHealthAuth> {
     setState(() { _loading = true; _error = null;
       _status = 'Connecting to your EBOLA account…'; });
     _arm();
-    try { await _web.loadRequest(_endpoint); }
+    final target = initial && widget.profileOnly
+        ? ebolaAccountEntryUri(widget.entry) : _endpoint;
+    try { await _web.loadRequest(target); }
     catch (_) { _fail('Unable to open the EBOLA service. Retry.'); }
   }
   Future<void> _finished(String url) async {
@@ -127,7 +144,9 @@ class _EbolaHealthAuthState extends State<EbolaHealthAuth> {
         _timer?.cancel();
         if (!mounted || attempt != _attempt) return;
         setState(() { _loading = false;
-          _status = 'Sign in with your EBOLA account, then press Continue.'; });
+          _status = widget.profileOnly
+            ? 'Complete login or registration on the EBOLA website, then press ENTER EBOLAVERSE.'
+            : 'Sign in with your EBOLA account, then press Continue.'; });
         return;
       }
       final raw = await _web.runJavaScriptReturningResult(
@@ -215,9 +234,10 @@ class _EbolaHealthAuthState extends State<EbolaHealthAuth> {
         style: TextStyle(color: _error == null ? Colors.black87 : const Color(0xffb60025)))),
       if (!_loading || _error != null) Padding(padding: const EdgeInsets.symmetric(horizontal:12),
         child: Wrap(spacing:8, children:[
-          FilledButton(onPressed: _submitted ? null : _load, child: const Text('Continue / reload')),
+          FilledButton(onPressed: _submitted ? null : () => _load(),
+            child: Text(widget.profileOnly ? 'ENTER EBOLAVERSE' : 'Continue / reload')),
           if (_submitted && !_saving && _error != null)
-            OutlinedButton(onPressed: _load, child: const Text('Request authorization again')),
+            OutlinedButton(onPressed: () => _load(), child: const Text('Request authorization again')),
           TextButton(onPressed: () => Navigator.of(context).pop(), child: const Text('Back')),
         ])),
       // Never display a JSON token or sensitive Vault response.

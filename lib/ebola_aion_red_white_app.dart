@@ -48,14 +48,14 @@ class _Shell extends StatefulWidget {
 class _ShellState extends State<_Shell> with WidgetsBindingObserver {
   int _tab = 0;
   EbolaHealthSession? _member;
-  String _memberStatus = 'Sign in / sync your existing EBOLA member account.';
+  String _memberStatus = 'Login, create an account or continue your existing session.';
   bool _memberLoading = false;
-  Future<void> _syncMember() async {
+  Future<void> _syncMember([EbolaAccountEntry entry = EbolaAccountEntry.session]) async {
     if (_memberLoading) return;
     setState(() { _memberLoading = true; _member = null; });
     try {
       final result = await Navigator.of(context).push<EbolaHealthSession>(
-        MaterialPageRoute(builder: (_) => const EbolaHealthAuth(profileOnly:true)));
+        MaterialPageRoute(builder: (_) => EbolaHealthAuth(profileOnly:true, entry:entry)));
       if (!mounted) return;
       setState(() { _member = result; _memberStatus = result == null
         ? 'Account not verified. Sign in and sync again.' : 'Verified from users table at last sync.'; });
@@ -65,7 +65,20 @@ class _ShellState extends State<_Shell> with WidgetsBindingObserver {
     if (_member != null) setState(() { _member = null; _memberStatus = 'Sync account to refresh your identity.'; });
   }
   Widget _memberCard() => _Panel(children:[
-    const _MiniTitle(Icons.account_circle_outlined, 'MY EBOLA ACCOUNT'),
+    EbolaMemberEntryCard(
+      verified: _member != null,
+      busy: _memberLoading,
+      status: _memberStatus,
+      onLogin: () => unawaited(_syncMember(EbolaAccountEntry.login)),
+      onSignup: () => unawaited(_syncMember(EbolaAccountEntry.signup)),
+      onEnter: () {
+        if (_member == null) {
+          unawaited(_syncMember());
+        } else {
+          _web('My member dashboard', 'https://ebolascan.online/dashboard.php');
+        }
+      },
+    ),
     const SizedBox(height:8),
     if (_member != null) ...[
       Text(_member!.fullName, style:const TextStyle(fontSize:18,fontWeight:FontWeight.bold)),
@@ -74,14 +87,15 @@ class _ShellState extends State<_Shell> with WidgetsBindingObserver {
       if (_member!.shopName?.isNotEmpty == true) Text('Shop: ${_member!.shopName}'),
       Text('PAN: ${_member!.panStatus ?? "Status unavailable"}'),
       Text('Aadhaar: ${_member!.aadhaarStatus ?? "Status unavailable"}'),
-    ] else const EbolaReferralCard(member: null),
-    Text(_memberStatus, style:const TextStyle(color:Color(0xff636363),fontSize:12)),
-    const SizedBox(height:8),
-    _PrimaryAction(label:'SIGN IN / SYNC ACCOUNT', icon:Icons.sync,
-      onTap: () { if (!_memberLoading) unawaited(_syncMember()); }),
-    TextButton.icon(onPressed:()=>_web('Secure KYC','https://www.ebolascan.online/share2mine.php'),
+    ],
+    if (_member != null) ...[
+      const SizedBox(height:8),
+      _PrimaryAction(label:'REFRESH ACCOUNT SESSION', icon:Icons.sync,
+        onTap: () { if (!_memberLoading) unawaited(_syncMember()); }),
+    ],
+    TextButton.icon(onPressed:()=>_web('Secure KYC','https://ebolascan.online/share2mine.php'),
       icon:const Icon(Icons.verified_user_outlined),label:const Text('Open secure KYC / onboarding')),
-    TextButton.icon(onPressed:()=>_web('My member dashboard','https://www.ebolascan.online/dashboard.php'),
+    TextButton.icon(onPressed:()=>_web('My member dashboard','https://ebolascan.online/dashboard.php'),
       icon:const Icon(Icons.person_outline),label:const Text('Open my account / profile')),
   ]);
   Future<void> _openHealth(String mode) async {
@@ -141,8 +155,8 @@ class _ShellState extends State<_Shell> with WidgetsBindingObserver {
     final pages = [
       EbolaAionHomeV2(
         onGlasses: _openCamera,
-        onMainchat: () => _web('EBOLA AI', 'https://www.ebolascan.online/mainchatbar.php'),
-        onDashboard: () => _web('Dashboard', 'https://www.ebolascan.online/dashboard.php'),
+        onMainchat: () => _web('EBOLA AI', 'https://ebolascan.online/mainchatbar.php'),
+        onDashboard: () => _web('Dashboard', 'https://ebolascan.online/dashboard.php'),
         onService: _homeService,
         sessionDuration: _fmt(_duration),
         memberCard: _memberCard(),
@@ -160,7 +174,7 @@ class _ShellState extends State<_Shell> with WidgetsBindingObserver {
         ]),
         actions: [IconButton(tooltip:'EBOLA VOICE', onPressed:_openEbolaVoice, icon:const Icon(Icons.phone_in_talk)),
           IconButton(tooltip:'KRISHNA AI', onPressed: () => _web(
-          'KRISHNA AI','https://www.ebolascan.online/krishna.php'),
+          'KRISHNA AI','https://ebolascan.online/krishna.php'),
           icon: const Icon(Icons.auto_awesome))],
       ),
       body: SafeArea(child: pages[_tab]),
@@ -219,9 +233,9 @@ class _ShellState extends State<_Shell> with WidgetsBindingObserver {
           Navigator.of(voiceContext).pop();
           _openCamera();
         },
-        onKrishna: () => _web('KRISHNA AI', 'https://www.ebolascan.online/krishna.php'),
+        onKrishna: () => _web('KRISHNA AI', 'https://ebolascan.online/krishna.php'),
         onAccount: _openMyAiAccount,
-        onWallet: () => _web('Wallet', 'https://www.ebolascan.online/deposit.php'),
+        onWallet: () => _web('Wallet', 'https://ebolascan.online/deposit.php'),
         onMarketplace: _openVerse,
       ),
     ));
@@ -234,7 +248,7 @@ class _ShellState extends State<_Shell> with WidgetsBindingObserver {
     if (title == 'Face AI') { unawaited(_openHealth('face')); return; }
     if (title == 'Drive360') { unawaited(_openHealth('driver')); return; }
     if (title == 'Mirror360') { unawaited(_openHealth('mirror')); return; }
-    if (title == 'Health Reports') { _web('My private health reports','https://www.ebolascan.online/ai/health/dashboard.php'); return; }
+    if (title == 'Health Reports') { _web('My private health reports','https://ebolascan.online/ai/health/dashboard.php'); return; }
     if (title == 'Health') { setState(() => _tab = 3); return; }
     if (title == 'EBOLAVERSE') { setState(() => _tab = 2); return; }
     if (title == 'My AI Account') { _forgetMember(); _openMyAiAccount(); return; }
@@ -248,29 +262,29 @@ class _ShellState extends State<_Shell> with WidgetsBindingObserver {
       'EBOLAPE Money Transfer': 'https://www.ebolape.com',
       'EBOLAPE Utility Bill': 'https://www.ebolape.com',
       'EBOLAPE Shop': 'https://www.ebolape.com',
-      'Video Studio': 'https://www.ebolascan.online/videoaiworkforce.php',
-      'Developer AI': 'https://www.ebolascan.online/developers/index.php',
-      'Products List': 'https://www.ebolascan.online/aion/marketplace.php',
-      'Agentic AI': 'https://www.ebolascan.online/ai/my_ai_account.php?tab=business_os',
-      '6 Directors': 'https://www.ebolascan.online/ai/my_ai_account.php?tab=business_os',
-      '30 Managers': 'https://www.ebolascan.online/ai/my_ai_account.php?tab=business_os',
-      'AI Agents': 'https://www.ebolascan.online/ai/my_ai_account.php?tab=agents',
-      'Google Automation': 'https://www.ebolascan.online/ai/my_ai_account.php?tab=google',
-      'WhatsApp Automation': 'https://www.ebolascan.online/ai/my_ai_account.php?tab=whatsappcommerce',
-      'Wallet': 'https://www.ebolascan.online/deposit.php',
-      'EBOLA Hotel': 'https://www.ebolascan.online/arvrmarketplace.php',
-      'EBOLA Restaurant': 'https://www.ebolascan.online/arvrmarketplace.php',
-      'EBOLA Shop': 'https://www.ebolascan.online/arvrmarketplace.php',
-      'EBOLA Home / Stay': 'https://www.ebolascan.online/arvrmarketplace.php',
-      'Topstep Trading': 'https://www.ebolascan.online/ai/my_ai_account.php?tab=trading',
-      'AI Memory': 'https://www.ebolascan.online/krishna.php',
-      'Settings': 'https://www.ebolascan.online/dashboard.php',
-      'Referral / MLM': 'https://www.ebolascan.online/dashboard.php',
-      'Translate': 'https://www.ebolascan.online/krishna.php',
-      'Nearby': 'https://www.ebolascan.online/krishna.php',
-      'Students AI Teaching': 'https://www.ebolascan.online/krishna.php',
-      'Blind Assist': 'https://www.ebolascan.online/krishna.php',
-      'Facebook Automation': 'https://www.ebolascan.online/ai/my_ai_account.php?tab=automation',
+      'Video Studio': 'https://ebolascan.online/videoaiworkforce.php',
+      'Developer AI': 'https://ebolascan.online/developers/index.php',
+      'Products List': 'https://ebolascan.online/aion/marketplace.php',
+      'Agentic AI': 'https://ebolascan.online/ai/my_ai_account.php?tab=business_os',
+      '6 Directors': 'https://ebolascan.online/ai/my_ai_account.php?tab=business_os',
+      '30 Managers': 'https://ebolascan.online/ai/my_ai_account.php?tab=business_os',
+      'AI Agents': 'https://ebolascan.online/ai/my_ai_account.php?tab=agents',
+      'Google Automation': 'https://ebolascan.online/ai/my_ai_account.php?tab=google',
+      'WhatsApp Automation': 'https://ebolascan.online/ai/my_ai_account.php?tab=whatsappcommerce',
+      'Wallet': 'https://ebolascan.online/deposit.php',
+      'EBOLA Hotel': 'https://ebolascan.online/arvrmarketplace.php',
+      'EBOLA Restaurant': 'https://ebolascan.online/arvrmarketplace.php',
+      'EBOLA Shop': 'https://ebolascan.online/arvrmarketplace.php',
+      'EBOLA Home / Stay': 'https://ebolascan.online/arvrmarketplace.php',
+      'Topstep Trading': 'https://ebolascan.online/ai/my_ai_account.php?tab=trading',
+      'AI Memory': 'https://ebolascan.online/krishna.php',
+      'Settings': 'https://ebolascan.online/dashboard.php',
+      'Referral / MLM': 'https://ebolascan.online/dashboard.php',
+      'Translate': 'https://ebolascan.online/krishna.php',
+      'Nearby': 'https://ebolascan.online/krishna.php',
+      'Students AI Teaching': 'https://ebolascan.online/krishna.php',
+      'Blind Assist': 'https://ebolascan.online/krishna.php',
+      'Facebook Automation': 'https://ebolascan.online/ai/my_ai_account.php?tab=automation',
     };
     final url = known[title];
     if (url != null) {
@@ -359,11 +373,11 @@ class _ShellState extends State<_Shell> with WidgetsBindingObserver {
     const Text('Same EBOLA wallet and subscription account. Active plan + 3 lifetime Relief purchases unlock website onboarding.'),
     const SizedBox(height:8),
     _ActionGrid(items:[
-      _Action('Deposit',Icons.account_balance_wallet_outlined,()=>_web('Deposit','https://www.ebolascan.online/deposit.php')),
-      _Action('Activate / Top-up',Icons.bolt,()=>_web('Activate / Top-up','https://www.ebolascan.online/deposit.php?tab=topup')),
-      _Action('Activate Subscription',Icons.verified_outlined,()=>_web('Subscription Packages','https://www.ebolascan.online/deposit.php?tab=subscription')),
-      _Action('Buy Relief',Icons.shopping_bag_outlined,()=>_web('Buy EBOLA Relief','https://www.ebolascan.online/deposit.php?tab=relief')),
-      _Action('Merchant Status',Icons.fact_check_outlined,()=>_web('Merchant Status','https://www.ebolascan.online/relay/marketplace_merchant_status.php?view=html')),
+      _Action('Deposit',Icons.account_balance_wallet_outlined,()=>_web('Deposit','https://ebolascan.online/deposit.php')),
+      _Action('Activate / Top-up',Icons.bolt,()=>_web('Activate / Top-up','https://ebolascan.online/deposit.php?tab=topup')),
+      _Action('Activate Subscription',Icons.verified_outlined,()=>_web('Subscription Packages','https://ebolascan.online/deposit.php?tab=subscription')),
+      _Action('Buy Relief',Icons.shopping_bag_outlined,()=>_web('Buy EBOLA Relief','https://ebolascan.online/deposit.php?tab=relief')),
+      _Action('Merchant Status',Icons.fact_check_outlined,()=>_web('Merchant Status','https://ebolascan.online/relay/marketplace_merchant_status.php?view=html')),
     ]),
   ]);
 
@@ -384,7 +398,7 @@ class _ShellState extends State<_Shell> with WidgetsBindingObserver {
         _Action('Recharge',Icons.phone_android,()=>_web('EBOLAPE Recharge','https://www.ebolape.com')),
         _Action('QR',Icons.qr_code_2,()=>_web('EBOLAPE','https://www.ebolape.com')),
         _Action('Wallet',Icons.account_balance_wallet_outlined,()=>_web('EBOLAPE Wallet','https://www.ebolape.com')),
-        _Action('KRISHNA AI',Icons.auto_awesome,()=>_web('KRISHNA AI','https://www.ebolascan.online/krishna.php')),
+        _Action('KRISHNA AI',Icons.auto_awesome,()=>_web('KRISHNA AI','https://ebolascan.online/krishna.php')),
         _Action('Media',Icons.perm_media_outlined,()=>setState(()=>_tab=2)),
       ]),
       const SizedBox(height:8),
@@ -401,7 +415,7 @@ class _ShellState extends State<_Shell> with WidgetsBindingObserver {
 
   Future<void> _openVerse() async {
     // Browser-based camera AR is more compatible than an unconfigured WebView.
-    const url = 'https://www.ebolascan.online/arvrmarketplace.php';
+    const url = 'https://ebolascan.online/arvrmarketplace.php';
     try {
       if (await launchUrl(Uri.parse(url), mode: LaunchMode.externalApplication)) return;
     } catch (_) { /* fall back to browsing inside the app */ }
@@ -459,9 +473,9 @@ class _ShellState extends State<_Shell> with WidgetsBindingObserver {
         _Action('Virtual Try-On',Icons.checkroom,_openVerse),
         _Action('3D / AR / XR',Icons.view_in_ar,_openVerse),
         _Action('Video AI',Icons.movie_filter_outlined,()=>_web('Video AI Workforce',
-          'https://www.ebolascan.online/videoaiworkforce.php')),
+          'https://ebolascan.online/videoaiworkforce.php')),
         _Action('AI Vision',Icons.document_scanner_outlined,()=>_web('KRISHNA Vision',
-          'https://www.ebolascan.online/krishna.php')),
+          'https://ebolascan.online/krishna.php')),
         _Action('Glass Capture',Icons.camera_alt_outlined,_openCamera),
       ]),
     ]),
@@ -530,7 +544,7 @@ class _ShellState extends State<_Shell> with WidgetsBindingObserver {
       const Text('Review extracted text before saving. OCR does not verify identity or diagnose disease.'),
       const SizedBox(height:12),
       _PrimaryAction(label:'OPEN AUTHENTICATED KRISHNA',icon:Icons.shield_outlined,
-        onTap:()=>_web('KRISHNA AI','https://www.ebolascan.online/krishna.php')),
+        onTap:()=>_web('KRISHNA AI','https://ebolascan.online/krishna.php')),
     ]),
   ]);
 }

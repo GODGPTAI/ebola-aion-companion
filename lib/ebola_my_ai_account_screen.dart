@@ -16,7 +16,7 @@ class EbolaMyAiAccountScreen extends StatefulWidget {
 
 class _EbolaMyAiAccountScreenState extends State<EbolaMyAiAccountScreen> {
   static const Color red = Color(0xFFC60009);
-  static const String endpoint = 'https://www.ebolascan.online/ai/my_ai_account.php';
+  static const String endpoint = 'https://ebolascan.online/ai/my_ai_account.php';
   static const List<_AiTab> tabs = [
     _AiTab('usage', 'Usage Overview'),
     _AiTab('trading', 'Topstep / Trading AI'),

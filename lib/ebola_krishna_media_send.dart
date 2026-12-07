@@ -21,7 +21,7 @@ class _EbolaKrishnaMediaSendState extends State<EbolaKrishnaMediaSend> with Widg
   static const int maxBytes = 32 * 1024 * 1024;
   bool get _private => widget.file != null;
   String get _path => _private ? '/relay/secure/camera_vault.php' : '/mainchatbar.php';
-  Uri get _entry => Uri.parse('https://www.ebolascan.online$_path');
+  Uri get _entry => Uri.parse('https://ebolascan.online$_path');
   late final WebViewController _controller;
   bool _busy = false;
   bool _foreground = true;
@@ -176,7 +176,7 @@ class _EbolaKrishnaMediaSendState extends State<EbolaKrishnaMediaSend> with Widg
   @override
   Widget build(BuildContext context) => Scaffold(
     appBar: AppBar(title: Text(_private ? 'EBOLAVERSE • Private Vault' : 'KRISHNA • Voice'), actions: [
-      IconButton(onPressed: _busy ? null : () => _controller.loadRequest(Uri.parse('https://www.ebolascan.online/')),
+      IconButton(onPressed: _busy ? null : () => _controller.loadRequest(Uri.parse('https://ebolascan.online/')),
         icon: const Icon(Icons.account_circle_outlined), tooltip: 'Open account sign-in'),
       IconButton(onPressed: _busy ? null : () => _controller.loadRequest(_entry),
         icon: const Icon(Icons.refresh), tooltip: 'Reload secure page'),

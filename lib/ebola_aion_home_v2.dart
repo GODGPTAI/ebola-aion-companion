@@ -355,3 +355,76 @@ class _StateChip extends StatelessWidget {
       Text(label, style: const TextStyle(color: _muted, fontSize: 10)),
     ]));
 }
+
+
+/// Compact front entry; account verification is owned by the website session.
+class EbolaMemberEntryCard extends StatelessWidget {
+  const EbolaMemberEntryCard({super.key, required this.onLogin,
+    required this.onSignup, required this.onEnter, required this.verified,
+    required this.busy, required this.status});
+  final VoidCallback onLogin, onSignup, onEnter;
+  final bool verified, busy;
+  final String status;
+
+  @override
+  Widget build(BuildContext context) => Container(
+    width: double.infinity,
+    padding: const EdgeInsets.all(14),
+    decoration: BoxDecoration(
+      color: Colors.white,
+      borderRadius: BorderRadius.circular(18),
+      border: Border.all(color: const Color(0xFFF0B6C0)),
+    ),
+    child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+      const Icon(Icons.account_circle_outlined, color: _red, size: 40),
+      const SizedBox(height: 6),
+      const Text('WELCOME TO EBOLAVERSE',
+        textAlign: TextAlign.center,
+        style: TextStyle(color: _red, fontSize: 17,
+          fontWeight: FontWeight.w900)),
+      const SizedBox(height: 6),
+      Text(status, textAlign: TextAlign.center,
+        style: const TextStyle(color: _muted, fontSize: 12)),
+      const SizedBox(height: 12),
+      if (!verified) ...[
+        Row(children: [
+          Expanded(child: FilledButton(
+            key: const Key('front-login'),
+            onPressed: busy ? null : onLogin,
+            style: FilledButton.styleFrom(backgroundColor: _red,
+              foregroundColor: Colors.white,
+              minimumSize: const Size(0, 48)),
+            child: const Text('LOGIN', style: TextStyle(fontWeight: FontWeight.bold)))),
+          const SizedBox(width: 10),
+          Expanded(child: OutlinedButton(
+            key: const Key('front-signup'),
+            onPressed: busy ? null : onSignup,
+            style: OutlinedButton.styleFrom(foregroundColor: _red,
+              side: const BorderSide(color: _red),
+              minimumSize: const Size(0, 48)),
+            child: const Text('SIGN UP', style: TextStyle(fontWeight: FontWeight.bold)))),
+        ]),
+        const SizedBox(height: 8),
+      ],
+      FilledButton.icon(
+        key: const Key('front-enter'),
+        onPressed: busy ? null : onEnter,
+        style: FilledButton.styleFrom(backgroundColor: _red,
+          foregroundColor: Colors.white, minimumSize: const Size(0, 48)),
+        icon: const Icon(Icons.arrow_forward),
+        label: Text(verified ? 'OPEN MY DASHBOARD' : 'ENTER EBOLAVERSE',
+          textAlign: TextAlign.center,
+          style: const TextStyle(fontWeight: FontWeight.bold))),
+      if (busy) ...[
+        const SizedBox(height: 8),
+        const LinearProgressIndicator(color: _red),
+      ] else ...[
+        const SizedBox(height: 6),
+        Text(verified ? 'Verified at last account sync'
+            : 'Already logged in? Tap Enter to check your session.',
+          textAlign: TextAlign.center,
+          style: const TextStyle(color: _muted, fontSize: 11)),
+      ],
+    ]),
+  );
+}
