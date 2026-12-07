@@ -18,17 +18,22 @@ Uri? ebolaReferralUri(EbolaHealthSession? member) {
 }
 
 String ebolaReferralShareText(Uri uri) =>
-    'Join EBOLAVERSE • AI EMPOWERS EVERYONE\n${uri.toString()}';
+    'Join EBOLAVERSE • AI EMPOWERS EVERYONE\n'
+    'Register with my personal referral link:\n${uri.toString()}';
+
+Uri ebolaReferralWhatsAppUri(Uri uri) => Uri.parse(
+    'https://wa.me/?text=${Uri.encodeComponent(ebolaReferralShareText(uri))}');
 
 class EbolaReferralCard extends StatefulWidget {
   const EbolaReferralCard({super.key, required this.member,
-    this.onShare, this.onCopy, this.onOpen});
+    this.onShare, this.onCopy, this.onOpen, this.onWhatsApp});
 
   final EbolaHealthSession? member;
   // Optional platform callbacks make the user-triggered actions testable.
   final Future<void> Function(String)? onShare;
   final Future<void> Function(String)? onCopy;
   final Future<bool> Function(Uri)? onOpen;
+  final Future<bool> Function(Uri)? onWhatsApp;
 
   @override
   State<EbolaReferralCard> createState() => _EbolaReferralCardState();
@@ -71,6 +76,19 @@ class _EbolaReferralCardState extends State<EbolaReferralCard> {
     // Opening a share chooser is not confirmation that an invite was sent.
   }
 
+  Future<void> _whatsApp(Uri uri) async {
+    final target = ebolaReferralWhatsAppUri(uri);
+    bool opened = false;
+    try {
+      opened = widget.onWhatsApp != null
+          ? await widget.onWhatsApp!(target)
+          : await launchUrl(target, mode: LaunchMode.externalApplication);
+    } catch (_) {
+      // Fall back to the existing share chooser if the platform cannot open it.
+    }
+    if (!opened && mounted) await _share(uri);
+  }
+
   Future<void> _copy(Uri uri) async {
     if (widget.onCopy != null) {
       await widget.onCopy!(uri.toString());
@@ -91,57 +109,104 @@ class _EbolaReferralCardState extends State<EbolaReferralCard> {
   Widget build(BuildContext context) {
     final uri = ebolaReferralUri(widget.member);
     final enabled = uri != null && !_busy;
+    const red = Color(0xFFD00029);
     return Container(
       width: double.infinity,
       margin: const EdgeInsets.symmetric(vertical: 10),
-      padding: const EdgeInsets.all(12),
+      padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
-        color: const Color(0xFFFFF1F3),
-        borderRadius: BorderRadius.circular(12),
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(20),
         border: Border.all(color: const Color(0xFFF0B6C0)),
       ),
       child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
+        crossAxisAlignment: CrossAxisAlignment.center,
         children: [
-          const Text('USER CODE', style: TextStyle(
-            color: Color(0xFF760009), fontSize: 12,
-            fontWeight: FontWeight.w800)),
-          SelectableText(uri == null ? 'Sign in to activate' : widget.member!.userCode,
-            style: const TextStyle(color: Color(0xFF760009),
-              fontSize: 20, fontWeight: FontWeight.w900)),
+          Container(
+            padding: const EdgeInsets.all(10),
+            decoration: const BoxDecoration(
+              color: Color(0xFFFFF2F4), shape: BoxShape.circle),
+            child: const Icon(Icons.person_add_alt_1, color: red, size: 28),
+          ),
           const SizedBox(height: 8),
+          const Text('INVITE & SHARE', textAlign: TextAlign.center,
+            style: TextStyle(color: red, fontSize: 17,
+              fontWeight: FontWeight.w900, letterSpacing: 1)),
+          const SizedBox(height: 12),
+          const Text('USER CODE', style: TextStyle(
+            color: Color(0xFF636363), fontSize: 11,
+            fontWeight: FontWeight.w700)),
+          SelectableText(uri == null ? 'Sign in to activate' : widget.member!.userCode,
+            textAlign: TextAlign.center,
+            style: const TextStyle(color: red, fontSize: 22,
+              fontWeight: FontWeight.w900)),
+          const SizedBox(height: 12),
           const Text('MY REFERRAL LINK', style: TextStyle(
-            color: Color(0xFF760009), fontSize: 12,
-            fontWeight: FontWeight.w800)),
+            color: Color(0xFF636363), fontSize: 11,
+            fontWeight: FontWeight.w700)),
+          const SizedBox(height: 6),
           if (uri != null)
-            TextButton(
-              key: const Key('referral-open'),
-              onPressed: enabled ? () => _run(_open) : null,
-              style: TextButton.styleFrom(padding: EdgeInsets.zero,
-                alignment: Alignment.centerLeft),
-              child: Text(uri.toString(), style: const TextStyle(
-                decoration: TextDecoration.underline,
-                color: Color(0xFF9B0023))),
+            Container(
+              width: double.infinity,
+              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+              decoration: BoxDecoration(
+                color: const Color(0xFFFFF2F4),
+                borderRadius: BorderRadius.circular(12),
+              ),
+              child: TextButton(
+                key: const Key('referral-open'),
+                onPressed: enabled ? () => _run(_open) : null,
+                style: TextButton.styleFrom(alignment: Alignment.center),
+                child: Text(uri.toString(), textAlign: TextAlign.center,
+                  style: const TextStyle(decoration: TextDecoration.underline,
+                    color: Color(0xFF94001E), fontSize: 13)),
+              ),
             )
           else
             const Text('Sign in / sync account to get your personal link.',
+              textAlign: TextAlign.center,
               style: TextStyle(color: Color(0xFF636363), fontSize: 12)),
-          const SizedBox(height: 4),
-          Wrap(spacing: 8, runSpacing: 6, children: [
-            FilledButton.icon(
-              key: const Key('referral-share'),
-              style: FilledButton.styleFrom(backgroundColor: const Color(0xFFD0002D)),
-              onPressed: enabled ? () => _run(_share) : null,
-              icon: const Icon(Icons.share_outlined),
-              label: const Text('Share link')),
-            OutlinedButton.icon(
-              key: const Key('referral-copy'),
-              onPressed: enabled ? () => _run(_copy) : null,
-              icon: const Icon(Icons.copy),
-              label: const Text('Copy link')),
-          ]),
-          const SizedBox(height: 4),
+          const SizedBox(height: 12),
+          Center(
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 320),
+              child: SizedBox(
+                width: double.infinity,
+                child: FilledButton.icon(
+                  key: const Key('referral-whatsapp'),
+                  style: FilledButton.styleFrom(
+                    backgroundColor: const Color(0xFF087D36),
+                    foregroundColor: Colors.white,
+                    minimumSize: const Size(0, 50),
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(14))),
+                  onPressed: enabled ? () => _run(_whatsApp) : null,
+                  icon: const Icon(Icons.chat_outlined),
+                  label: const Text('SHARE ON WHATSAPP',
+                    textAlign: TextAlign.center,
+                    style: TextStyle(fontWeight: FontWeight.w800)),
+                ),
+              ),
+            ),
+          ),
+          const SizedBox(height: 6),
+          Wrap(alignment: WrapAlignment.center, spacing: 8, runSpacing: 6,
+            children: [
+              FilledButton.icon(
+                key: const Key('referral-share'),
+                style: FilledButton.styleFrom(backgroundColor: red),
+                onPressed: enabled ? () => _run(_share) : null,
+                icon: const Icon(Icons.share_outlined),
+                label: const Text('Share link')),
+              OutlinedButton.icon(
+                key: const Key('referral-copy'),
+                onPressed: enabled ? () => _run(_copy) : null,
+                icon: const Icon(Icons.copy),
+                label: const Text('Copy link')),
+            ]),
+          const SizedBox(height: 8),
           const Text('Share only your signup invitation. Other account details stay private.',
+            textAlign: TextAlign.center,
             style: TextStyle(color: Color(0xFF636363), fontSize: 11)),
         ],
       ),
