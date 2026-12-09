@@ -64,6 +64,18 @@ class _EbolaAionCameraProbeState extends State<EbolaAionCameraProbe> with Widget
   bool _busy = false;
   bool _cameraConsent = false;
   bool _showDiagnostics = false;
+  bool _gattPageOpen = false;
+
+  Future<void> _openGatt({bool g2Only = false}) async {
+    if (_gattPageOpen || _busy || _connected || _unverifiedSdkConnection || _videoCommandSent || (_connectionPhase.startsWith('Connecting') || _connectionPhase.startsWith('Disconnecting') || _connectionPhase.startsWith('Awaiting'))) return;
+    setState(() => _gattPageOpen = true);
+    try {
+      await Navigator.of(context).push(MaterialPageRoute<void>(
+        builder: (_) => EbolaGattInspectorPage(g2Only: g2Only)));
+    } finally {
+      if (mounted) setState(() => _gattPageOpen = false);
+    }
+  }
   String? _userNotice;
   int _galleryFilter = 0;
   // Imported photos remain local to the phone; no server upload.
@@ -172,7 +184,7 @@ class _EbolaAionCameraProbeState extends State<EbolaAionCameraProbe> with Widget
       if (_voiceSessionActive) unawaited(_stopVoiceSession('Voice paused when app left foreground.'));
       return;
     }
-    if (state != AppLifecycleState.resumed || !mounted || !widget.active || _busy || _connected) return;
+    if (state != AppLifecycleState.resumed || !mounted || !widget.active || _gattPageOpen || _busy || _connected) return;
     final now = DateTime.now();
     if (_lastResumedScan != null &&
         now.difference(_lastResumedScan!) < const Duration(seconds: 35)) return;
@@ -185,7 +197,7 @@ class _EbolaAionCameraProbeState extends State<EbolaAionCameraProbe> with Widget
   }
 
   Future<void> _autoDiscover() async {
-    if (!mounted || !widget.active || _busy || _connected || _connectionPhase.startsWith('Connecting')) return;
+    if (!mounted || !widget.active || _gattPageOpen || _busy || _connected || _connectionPhase.startsWith('Connecting')) return;
     setState(() => _scanPhase = 'Initializing SDK');
     ebolaGlassStatus.value = ebolaGlassStatus.value.copyWith(
       phase: 'Initializing SDK', discoveryPercent: 10);
@@ -200,7 +212,7 @@ class _EbolaAionCameraProbeState extends State<EbolaAionCameraProbe> with Widget
   // OEM discovery is authoritative for camera BLE. Do not overlap a generic
   // Bluetooth scan with an active SDK connection attempt.
   Future<void> _discoverAndConnect() async {
-    if (!mounted || !_ready || _busy || _connected ||
+    if (!mounted || !_ready || _gattPageOpen || _busy || _connected ||
         _connectionPhase.startsWith('Connecting')) return;
     setState(() {
       _scanPhase = 'Searching V03 Pro through OEM SDK';
@@ -217,7 +229,7 @@ class _EbolaAionCameraProbeState extends State<EbolaAionCameraProbe> with Widget
     ebolaGlassStatus.value = ebolaGlassStatus.value.copyWith(
       phase: 'OEM SDK scanning', discoveryPercent: 40);
     await _sdkDiscoveryFallback();
-    if (!mounted) return;
+    if (!mounted || _gattPageOpen) return;
     _log('DISCOVERY RESULT: OEM candidates=${_oemFound.length}; OEM events=$_oemScanEvents; scan request=$_oemScanAcceptance');
     if (_oemFound.isNotEmpty) {
       // Scan has finished, so the busy guard no longer suppresses connect().
@@ -564,6 +576,7 @@ class _EbolaAionCameraProbeState extends State<EbolaAionCameraProbe> with Widget
   }
 
   Future<void> _rawBleScan() async {
+    if (_gattPageOpen) return;
     _rawScanCompleted = false;
     await _run('Raw BLE scan', () async {
       final seen = <String>{};
@@ -1222,8 +1235,13 @@ class _EbolaAionCameraProbeState extends State<EbolaAionCameraProbe> with Widget
             if (!_connected && _unverifiedSdkConnection)
               OutlinedButton(onPressed: _busy ? null : _resetSdkLink, child: const Text('Reset SDK link')),
             if (!_connected && !_unverifiedSdkConnection) FilledButton.icon(onPressed: _busy || _connectionPhase.startsWith('Connecting') ? null : _autoDiscover,
-              icon: const Icon(Icons.bluetooth_searching), label: const Text('Connect glasses')),
+              icon: const Icon(Icons.bluetooth_searching), label: const Text('Connect G1 / V03 PRO')),
+            OutlinedButton.icon(
+              onPressed: _busy || _connected || _unverifiedSdkConnection || _connectionPhase.startsWith('Connecting') ? null : () => _openGatt(g2Only: true),
+              icon: const Icon(Icons.bluetooth_searching), label: const Text('EBOLA G2 PRO • HARDWARE TEST')),
+            const Text('G2 test: BLE, battery and hardware report; direct media capture pending verification.', style: TextStyle(color: _muted, fontSize: 11)),
             if (_connected) TextButton.icon(onPressed: _busy ? null : _refreshGlassBattery, icon: const Icon(Icons.refresh, size: 16), label: const Text('Refresh battery')),
+            if (_connected) TextButton.icon(onPressed: _busy || _videoCommandSent || _voiceSessionActive ? null : _resetSdkLink, icon: const Icon(Icons.link_off), label: const Text('Disconnect G1 before G2 test')),
           ])),
         const SizedBox(height: 12), SwitchListTile(contentPadding: const EdgeInsets.symmetric(horizontal: 4),
           title: const Text('Allow camera & media'), subtitle: const Text('Your permission is required for this session', style: TextStyle(fontSize: 11)),
@@ -1297,9 +1315,7 @@ class _EbolaAionCameraProbeState extends State<EbolaAionCameraProbe> with Widget
         heroTag: 'ebola-gatt-inspector-launch',
         backgroundColor: const Color(0xFFD00016),
         foregroundColor: Colors.white,
-        onPressed: () => Navigator.of(context).push(
-          MaterialPageRoute<void>(builder: (_) => const EbolaGattInspectorPage()),
-        ),
+        onPressed: _busy || _connected || _unverifiedSdkConnection || _connectionPhase.startsWith('Connecting') ? null : () => _openGatt(),
         icon: const Icon(Icons.bluetooth_searching),
         label: const Text('GATT INSPECT'),
       ),

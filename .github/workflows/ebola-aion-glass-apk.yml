@@ -75,10 +75,16 @@ jobs:
           flutter analyze --no-fatal-infos --no-fatal-warnings --no-pub \
             lib/ebola_aion_camera_probe.dart \
             lib/ebola_aion_camera_probe_main.dart \
+            lib/ebola_gatt_inspector.dart \
             lib/ebola_aion_red_white_app.dart \
             lib/ebola_aion_home_v2.dart \
             lib/ebola_voice_screen.dart \
             lib/ebola_my_ai_account_screen.dart
+
+      - name: Verify G2 diagnostic source and G1 regression
+        run: |
+          python3 tools/test_g2_diagnostic_source.py
+          python3 tools/test_camera_reentry.py
 
       - name: Verify volume widget and voice grammar
         run: flutter test test/ebola_voice_commands_test.dart test/ebola_media_volume_test.dart test/ebola_voice_relay_test.dart test/ebola_chehra360_scan_test.dart test/ebola_referral_card_test.dart test/ebola_front_health_live_test.dart test/ebola_voice_screen_test.dart
@@ -175,6 +181,7 @@ jobs:
 
           bash scripts/ebola_gradle_retry.sh \
             lib/ebola_aion_camera_probe_main.dart \
+            lib/ebola_gatt_inspector.dart \
             ebola-aion-camera-probe-debug.apk
 
       # =====================================================

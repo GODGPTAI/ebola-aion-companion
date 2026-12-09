@@ -1,11 +1,15 @@
 import 'dart:async';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+import 'package:permission_handler/permission_handler.dart';
+import 'package:url_launcher/url_launcher.dart';
 import 'package:flutter_blue_plus/flutter_blue_plus.dart';
 
 /// Read-only GATT diagnostic. Does not send camera commands, write
 /// characteristics, request pairing PINs, or expose MAC addresses in logs.
 class EbolaGattInspectorPage extends StatefulWidget {
-  const EbolaGattInspectorPage({super.key});
+  const EbolaGattInspectorPage({super.key, this.g2Only = false});
+  final bool g2Only;
 
   @override
   State<EbolaGattInspectorPage> createState() => _EbolaGattInspectorPageState();
@@ -19,10 +23,52 @@ class _EbolaGattInspectorPageState extends State<EbolaGattInspectorPage> {
   String _status = 'Ready — scanning is read-only';
   bool _busy = false;
   String _batteryLabel = 'Not checked';
+  String _selectedName = '';
+  String _report = '';
+  bool _closed = false;
+
+  Future<void> _requirePermissions() async {
+    final scan = await Permission.bluetoothScan.request();
+    final connect = await Permission.bluetoothConnect.request();
+    if (!scan.isGranted || !connect.isGranted) {
+      final location = await Permission.locationWhenInUse.request();
+      if (scan.isPermanentlyDenied || connect.isPermanentlyDenied || !location.isGranted) {
+        throw StateError('Bluetooth permissions unavailable');
+      }
+    }
+    final state = await FlutterBluePlus.adapterState
+        .firstWhere((value) => value != BluetoothAdapterState.unknown)
+        .timeout(const Duration(seconds: 8));
+    if (state != BluetoothAdapterState.on) throw StateError('Turn Bluetooth on');
+  }
+
+  String _uuid(String value) => value.toLowerCase();
+
+  bool _isStandardUuid(String value, String short) {
+    final v = _uuid(value);
+    return v == short || v == '0000$short-0000-1000-8000-00805f9b34fb';
+  }
+
+  Future<void> _copyReport() async {
+    if (_report.isEmpty) return;
+    await Clipboard.setData(ClipboardData(text: _report));
+    if (mounted) ScaffoldMessenger.of(context).showSnackBar(
+      const SnackBar(content: Text('Diagnostic report copied. No MAC address or personal media included.')));
+  }
+
+  Future<void> _openManualImport(String mode) async {
+    final uri = Uri.https('ebolascan.online', '/relay/secure/camera_vault.php', {'mode': mode});
+    try {
+      if (await launchUrl(uri, mode: LaunchMode.externalApplication)) return;
+    } catch (_) {}
+    if (mounted) ScaffoldMessenger.of(context).showSnackBar(
+      const SnackBar(content: Text('Could not open the private Vault.')));
+  }
   StreamSubscription<BluetoothConnectionState>? _connectionSubscription;
 
   @override
   void dispose() {
+    _closed = true;
     _scanSubscription?.cancel();
     _connectionSubscription?.cancel();
     FlutterBluePlus.stopScan().catchError((Object _) {});
@@ -43,8 +89,10 @@ class _EbolaGattInspectorPageState extends State<EbolaGattInspectorPage> {
 
   bool _isV03Candidate(ScanResult result) {
     final name = _candidateName(result).toLowerCase();
-    final nameMatches = name == 'v03 pro' || name == 'v03pro' ||
-        name == 'aimb-g2 pro' || name == 'aimb-g2pro';
+    final normalized = name.replaceAll(RegExp(r'[ _-]'), '');
+    if (widget.g2Only) return normalized == 'aimbg2pro' || normalized == 'aimbg2';
+    final nameMatches = normalized == 'v03pro';
+    if (normalized.startsWith('aimbg2')) return false;
     // 61679 was OBSERVED on this user's V03 Pro, not a universal vendor ID.
     // It only marks a provisional candidate. GATT is still inspected safely.
     return nameMatches || result.advertisementData.manufacturerData.containsKey(61679);
@@ -65,13 +113,16 @@ class _EbolaGattInspectorPageState extends State<EbolaGattInspectorPage> {
     if (_busy) return;
     setState(() {
       _busy = true;
-      _status = 'One-tap: scanning V03 name + observed manufacturer marker…';
+      _status = widget.g2Only ? 'Scanning for EBOLA G2 Pro…' : 'Scanning V03 name + observed manufacturer marker…';
+      _report = '';
       _found.clear();
       _services = [];
       _batteryLabel = 'Not checked';
     });
     ScanResult? match;
     try {
+      await _requirePermissions();
+      if (_closed) return;
       await FlutterBluePlus.stopScan();
       await _scanSubscription?.cancel();
       _scanSubscription = FlutterBluePlus.scanResults.listen((results) {
@@ -82,6 +133,7 @@ class _EbolaGattInspectorPageState extends State<EbolaGattInspectorPage> {
           }
         });
       });
+      if (_closed) return;
       await FlutterBluePlus.startScan(timeout: const Duration(seconds: 12));
       await Future<void>.delayed(const Duration(seconds: 12, milliseconds: 250));
       await FlutterBluePlus.stopScan();
@@ -90,12 +142,13 @@ class _EbolaGattInspectorPageState extends State<EbolaGattInspectorPage> {
         match = matches.single;
       } else if (mounted) {
         setState(() => _status = matches.isEmpty
-            ? 'V03 Pro not found in this scan. Turn on/restart glass, disconnect other apps, and retry. No GATT connection.'
-            : '${matches.length} possible V03 devices found. Select the correct glass below; auto-connect blocked.');
+            ? 'Selected glass not found. Wake it, disconnect other apps, and retry.'
+            : '${matches.length} possible glasses found. Select the correct glass below; auto-connect blocked.');
       }
     } catch (e) {
       if (mounted) setState(() => _status = 'Auto scan failed: ${e.runtimeType}');
     } finally {
+      try { await FlutterBluePlus.stopScan(); } catch (_) {}
       if (mounted) setState(() => _busy = false);
     }
     if (match != null && mounted) await _inspect(match);
@@ -103,8 +156,10 @@ class _EbolaGattInspectorPageState extends State<EbolaGattInspectorPage> {
 
   Future<void> _scan() async {
     if (_busy) return;
-    setState(() { _busy = true; _status = 'Scanning nearby BLE advertisements…'; _found.clear(); _services = []; });
+    setState(() { _busy = true; _status = 'Scanning nearby BLE advertisements…'; _found.clear(); _services = []; _report = ''; });
     try {
+      await _requirePermissions();
+      if (_closed) return;
       await FlutterBluePlus.stopScan();
       await _scanSubscription?.cancel();
       _scanSubscription = FlutterBluePlus.scanResults.listen((results) {
@@ -115,29 +170,36 @@ class _EbolaGattInspectorPageState extends State<EbolaGattInspectorPage> {
           }
         });
       });
+      if (_closed) return;
       await FlutterBluePlus.startScan(timeout: const Duration(seconds: 12));
       await Future<void>.delayed(const Duration(seconds: 12, milliseconds: 250));
-      if (mounted) setState(() => _status = 'Scan complete: ${_found.length} BLE advertisers, ${_found.values.where(_isV03Candidate).length} V03 candidates. Select your glass to inspect GATT.');
+      await FlutterBluePlus.stopScan();
+      if (mounted) setState(() => _status = 'Scan complete: ${_found.length} BLE advertisers, ${_found.values.where(_isV03Candidate).length} matching candidates. Select your glass to inspect GATT.');
     } catch (e) {
       if (mounted) setState(() => _status = 'Scan error: ${e.runtimeType}');
     } finally {
+      try { await FlutterBluePlus.stopScan(); } catch (_) {}
       if (mounted) setState(() => _busy = false);
     }
   }
 
   Future<void> _inspect(ScanResult candidate) async {
-    if (_busy) return;
-    setState(() { _busy = true; _services = []; _batteryLabel = 'Not checked'; _status = 'Connecting to selected BLE device…'; });
+    if (_busy || !_isV03Candidate(candidate)) return;
+    setState(() { _busy = true; _services = []; _report = ''; _selectedName = _candidateName(candidate); _batteryLabel = 'Not checked'; _status = 'Connecting to selected BLE device…'; });
     final device = candidate.device;
     try {
       await FlutterBluePlus.stopScan();
       await _scanSubscription?.cancel();
-      if (_connected != null && _connected != device) {
-        await _connected!.disconnect();
+      if (_closed) return;
+      if (_connected != device) {
+        if (_connected != null) await _connected!.disconnect();
+        if (_closed) return;
+        await device.connect(timeout: const Duration(seconds: 15), autoConnect: false);
       }
-      await device.connect(timeout: const Duration(seconds: 15), autoConnect: false);
+      if (_closed || !mounted) { await device.disconnect(); return; }
       _connected = device;
       await _connectionSubscription?.cancel();
+      if (_closed) { await device.disconnect(); return; }
       _connectionSubscription = device.connectionState.listen((state) {
         if (!mounted || _connected != device) return;
         if (state == BluetoothConnectionState.disconnected) {
@@ -153,24 +215,35 @@ class _EbolaGattInspectorPageState extends State<EbolaGattInspectorPage> {
       final services = await device.discoverServices();
       String battery = 'Battery service unavailable';
       for (final service in services) {
-        if (service.uuid.str.toLowerCase() != '180f') continue;
+        if (!_isStandardUuid(service.uuid.str, '180f')) continue;
         for (final characteristic in service.characteristics) {
-          if (characteristic.uuid.str.toLowerCase() == '2a19' && characteristic.properties.read) {
+          if (_isStandardUuid(characteristic.uuid.str, '2a19') && characteristic.properties.read) {
             try {
               final data = await characteristic.read();
-              battery = data.isNotEmpty ? '${data.first}%' : 'Battery returned no data';
+              battery = data.length == 1 && data.first <= 100 ? '${data.first}%' : 'Invalid or empty standard battery response';
             } catch (error) {
               battery = 'Battery read failed: ${error.runtimeType}';
             }
           }
         }
       }
+      if (!mounted || _closed || _connected != device) return;
+      final report = StringBuffer('EBOLA GATT TEST\nModel: $_selectedName\nBattery: $battery\nCamera protocol: NOT VERIFIED\n');
+      for (final service in services) {
+        report.writeln('Service ${service.uuid}');
+        for (final c in service.characteristics) {
+          report.writeln('  ${c.uuid} read=${c.properties.read} notify=${c.properties.notify} indicate=${c.properties.indicate} write=${c.properties.write} writeWithoutResponse=${c.properties.writeWithoutResponse}');
+        }
+      }
       if (mounted) setState(() {
+        _report = report.toString();
         _services = services;
         _batteryLabel = battery;
         _status = 'GATT CONNECTED — ${services.length} services discovered. BLE only; OEM camera NOT connected.';
       });
     } catch (e) {
+      try { await device.disconnect(); } catch (_) {}
+      _connected = null;
       if (mounted) setState(() => _status = 'GATT connection/discovery failed: ${e.runtimeType}. OEM compatibility not proven.');
     } finally {
       if (mounted) setState(() => _busy = false);
@@ -184,19 +257,26 @@ class _EbolaGattInspectorPageState extends State<EbolaGattInspectorPage> {
     final found = _found.values.where(_isV03Candidate).toList()
       ..sort((a, b) => b.rssi.compareTo(a.rssi));
     return Scaffold(
-      appBar: AppBar(title: const Text('EBOLA AI · GATT Inspector'), backgroundColor: const Color(0xFFD00016), foregroundColor: Colors.white),
+      appBar: AppBar(title: Text(widget.g2Only ? 'EBOLA G2 PRO · TEST' : 'EBOLA AI · GATT Inspector'), backgroundColor: const Color(0xFFD00016), foregroundColor: Colors.white),
       body: ListView(padding: const EdgeInsets.all(16), children: [
         const Text('Built-in BLE diagnostics · read only', style: TextStyle(fontWeight: FontWeight.bold)),
         const SizedBox(height: 8),
         const Text('No OEM authentication, camera capture, characteristic writes or pairing bypass. Disconnects on exit.'),
-        const Text('Candidate filter: V03 Pro name or previously observed manufacturer ID 61679. Other BLE devices hidden.'),
+        Text(widget.g2Only ? 'G2-only filter. Direct photo and video commands are not verified or enabled.' : 'V03 candidate filter. Other BLE devices hidden.'),
         const SizedBox(height: 12),
-        FilledButton.icon(onPressed: _busy ? null : _oneTapConnect, icon: const Icon(Icons.link), label: const Text('ONE TAP CONNECT V03 PRO')),
+        FilledButton.icon(onPressed: _busy ? null : _oneTapConnect, icon: const Icon(Icons.link), label: Text(widget.g2Only ? 'SCAN & CONNECT G2 PRO' : 'ONE TAP CONNECT V03 PRO')),
         const SizedBox(height: 8),
         OutlinedButton.icon(onPressed: _busy ? null : _scan, icon: const Icon(Icons.bluetooth_searching), label: const Text('MANUAL BLE SCAN')),
         const SizedBox(height: 12),
         SelectableText(_status),
         Text('Glass battery: $_batteryLabel'),
+        if (_report.isNotEmpty) OutlinedButton.icon(onPressed: _busy ? null : _copyReport, icon: const Icon(Icons.copy), label: const Text('COPY HARDWARE REPORT')),
+        if (widget.g2Only) ...[
+          const Divider(),
+          const Text('Manual media import (temporary alternative): capture on your glasses using its supported app, export to your phone, then select the file in EBOLA Private Vault. This is not direct glass extraction. Check the signed-in account and save receipt. Existing phone copies are not automatically encrypted.'),
+          OutlinedButton.icon(onPressed: _busy ? null : () => _openManualImport('photo'), icon: const Icon(Icons.photo_library_outlined), label: const Text('IMPORT SAVED PHOTO TO VAULT')),
+          OutlinedButton.icon(onPressed: _busy ? null : () => _openManualImport('video'), icon: const Icon(Icons.video_library_outlined), label: const Text('IMPORT SAVED VIDEO TO VAULT')),
+        ],
         const Divider(),
         ...found.map((result) {
           final name = _candidateLabel(result);
