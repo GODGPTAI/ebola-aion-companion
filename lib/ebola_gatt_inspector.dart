@@ -87,10 +87,15 @@ class _EbolaGattInspectorPageState extends State<EbolaGattInspectorPage> {
     return result.device.platformName.trim();
   }
 
+  bool _isG2Name(String name) => RegExp(
+    r'^aimbg2(?:pro)?(?:[0-9a-f]{4})?$',
+  ).hasMatch(name.toLowerCase().replaceAll(RegExp(r'[ _-]'), ''));
+
   bool _isV03Candidate(ScanResult result) {
     final name = _candidateName(result).toLowerCase();
     final normalized = name.replaceAll(RegExp(r'[ _-]'), '');
-    if (widget.g2Only) return normalized == 'aimbg2pro' || normalized == 'aimbg2';
+    if (widget.g2Only) return _isG2Name(result.advertisementData.advName) ||
+        _isG2Name(result.device.platformName);
     final nameMatches = normalized == 'v03pro';
     if (normalized.startsWith('aimbg2')) return false;
     // 61679 was OBSERVED on this user's V03 Pro, not a universal vendor ID.
@@ -129,7 +134,12 @@ class _EbolaGattInspectorPageState extends State<EbolaGattInspectorPage> {
         if (!mounted) return;
         setState(() {
           for (final result in results) {
-            _found[result.device.remoteId.str] = result;
+            final key = result.device.remoteId.str;
+            final previous = _found[key];
+            // Preserve a named candidate when subsequent packets omit its name.
+            if (previous == null || !_isV03Candidate(previous) || _isV03Candidate(result)) {
+              _found[key] = result;
+            }
           }
         });
       });
@@ -166,7 +176,12 @@ class _EbolaGattInspectorPageState extends State<EbolaGattInspectorPage> {
         if (!mounted) return;
         setState(() {
           for (final result in results) {
-            _found[result.device.remoteId.str] = result;
+            final key = result.device.remoteId.str;
+            final previous = _found[key];
+            // Preserve a named candidate when subsequent packets omit its name.
+            if (previous == null || !_isV03Candidate(previous) || _isV03Candidate(result)) {
+              _found[key] = result;
+            }
           }
         });
       });
@@ -257,12 +272,12 @@ class _EbolaGattInspectorPageState extends State<EbolaGattInspectorPage> {
     final found = _found.values.where(_isV03Candidate).toList()
       ..sort((a, b) => b.rssi.compareTo(a.rssi));
     return Scaffold(
-      appBar: AppBar(title: Text(widget.g2Only ? 'EBOLA G2 PRO · TEST' : 'EBOLA AI · GATT Inspector'), backgroundColor: const Color(0xFFD00016), foregroundColor: Colors.white),
+      appBar: AppBar(title: Text(widget.g2Only ? 'EBOLA G2 PRO · \$500' : 'EBOLA G1 PRO · \$250'), backgroundColor: const Color(0xFFD00016), foregroundColor: Colors.white),
       body: ListView(padding: const EdgeInsets.all(16), children: [
         const Text('Built-in BLE diagnostics · read only', style: TextStyle(fontWeight: FontWeight.bold)),
         const SizedBox(height: 8),
         const Text('No OEM authentication, camera capture, characteristic writes or pairing bypass. Disconnects on exit.'),
-        Text(widget.g2Only ? 'G2-only filter. Direct photo and video commands are not verified or enabled.' : 'V03 candidate filter. Other BLE devices hidden.'),
+        Text(widget.g2Only ? 'G2 name filter supports device suffixes. Manufacturer ID 3001 is a diagnostic hint only. Direct photo/video commands remain disabled.' : 'V03 candidate filter. Other BLE devices hidden.'),
         const SizedBox(height: 12),
         FilledButton.icon(onPressed: _busy ? null : _oneTapConnect, icon: const Icon(Icons.link), label: Text(widget.g2Only ? 'SCAN & CONNECT G2 PRO' : 'ONE TAP CONNECT V03 PRO')),
         const SizedBox(height: 8),

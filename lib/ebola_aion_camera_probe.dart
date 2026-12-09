@@ -1219,7 +1219,7 @@ class _EbolaAionCameraProbeState extends State<EbolaAionCameraProbe> with Widget
           gradient: const LinearGradient(colors: [Color(0xFFFFF2F4), Color(0xFFFFFFFF)], begin: Alignment.topLeft, end: Alignment.bottomRight),
           borderRadius: BorderRadius.circular(25), border: Border.all(color: _neon.withOpacity(.24))), child: Column(children: [
             Row(children: [Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              const Text('EBOLA AION G1', style: TextStyle(color: _neon, fontSize: 22, fontWeight: FontWeight.w900)),
+              const Text('EBOLA G1 PRO • \$250', style: TextStyle(color: _neon, fontSize: 22, fontWeight: FontWeight.w900)),
               const SizedBox(height: 8), Row(children: [Icon(Icons.circle, size: 10, color: _connected ? const Color(0xFF087D36) : _muted), const SizedBox(width: 7),
                 Expanded(child: Text(_connected ? 'Connected' : 'Not connected', style: TextStyle(color: _connected ? const Color(0xFF087D36) : _muted, fontWeight: FontWeight.bold)))]),
               const SizedBox(height: 4), Text(_connected ? 'Camera link • ready for consent' : _scanPhase, style: const TextStyle(color: _muted, fontSize: 12)),
@@ -1238,7 +1238,7 @@ class _EbolaAionCameraProbeState extends State<EbolaAionCameraProbe> with Widget
               icon: const Icon(Icons.bluetooth_searching), label: const Text('Connect G1 / V03 PRO')),
             OutlinedButton.icon(
               onPressed: _busy || _connected || _unverifiedSdkConnection || _connectionPhase.startsWith('Connecting') ? null : () => _openGatt(g2Only: true),
-              icon: const Icon(Icons.bluetooth_searching), label: const Text('EBOLA G2 PRO • HARDWARE TEST')),
+              icon: const Icon(Icons.bluetooth_searching), label: const Text('EBOLA G2 PRO • \$500 • CONNECT TEST')),
             const Text('G2 test: BLE, battery and hardware report; direct media capture pending verification.', style: TextStyle(color: _muted, fontSize: 11)),
             if (_connected) TextButton.icon(onPressed: _busy ? null : _refreshGlassBattery, icon: const Icon(Icons.refresh, size: 16), label: const Text('Refresh battery')),
             if (_connected) TextButton.icon(onPressed: _busy || _videoCommandSent || _voiceSessionActive ? null : _resetSdkLink, icon: const Icon(Icons.link_off), label: const Text('Disconnect G1 before G2 test')),
@@ -1317,13 +1317,18 @@ class _EbolaAionCameraProbeState extends State<EbolaAionCameraProbe> with Widget
         foregroundColor: Colors.white,
         onPressed: _busy || _connected || _unverifiedSdkConnection || _connectionPhase.startsWith('Connecting') ? null : () => _openGatt(),
         icon: const Icon(Icons.bluetooth_searching),
-        label: const Text('GATT INSPECT'),
+        label: const Text('G1 GATT INSPECT'),
       ),
 
       appBar: AppBar(leading: IconButton(icon: const Icon(Icons.arrow_back), onPressed: () => setState(() => _showDiagnostics = false)), title: const Text('Device support')),
       body: ListView(padding: const EdgeInsets.all(16), children: [
         const Text('Physical smart-glasses camera only - no laptop or phone camera.'),
         const Text('Development test. Photo command sent is NOT proof of media receipt.'),
+        OutlinedButton.icon(
+          onPressed: _busy || _connected || _unverifiedSdkConnection ? null : () => _openGatt(g2Only: true),
+          icon: const Icon(Icons.bluetooth_searching),
+          label: const Text('G2 PRO • \$500 • GATT INSPECT'),
+        ),
         Card(color: const Color(0xFFFFF4F4), child: Padding(
           padding: const EdgeInsets.all(12), child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch, children: [

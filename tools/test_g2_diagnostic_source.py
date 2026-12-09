@@ -8,7 +8,17 @@ class G2DiagnosticSource(unittest.TestCase):
     def test_separate_route_and_no_oem_capture(self):
         self.assertIn('_openGatt(g2Only: true)',probe)
         self.assertIn('Only the V03 Pro camera is supported in this test',probe)
-        self.assertIn("if (widget.g2Only) return normalized == 'aimbg2pro'",gatt)
+        self.assertIn("if (widget.g2Only) return _isG2Name",gatt)
+    def test_observed_g2_name_and_isolation(self):
+        import re
+        pattern=re.search(r"r'([^']+)'",gatt.split('bool _isG2Name',1)[1]).group(1)
+        def match(name): return bool(re.fullmatch(pattern,re.sub(r'[ _-]','',name.lower())))
+        for name in ['AIMB-G2pro_7DFA','AIMB G2 PRO','aimbg2']:
+            self.assertTrue(match(name),name)
+        for name in ['V03 Pro','OnePlus Nord Buds 4','AIMB-G2pro-other','']:
+            self.assertFalse(match(name),name)
+        self.assertIn('!_isV03Candidate(previous) || _isV03Candidate(result)',gatt)
+        self.assertIn('G2 PRO •',probe)
     def test_no_gatt_write(self):
         self.assertNotIn('.write(',gatt)
         self.assertNotIn('.setNotifyValue(',gatt)

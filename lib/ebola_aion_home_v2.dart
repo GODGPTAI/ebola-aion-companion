@@ -44,7 +44,7 @@ class EbolaAionHomeV2 extends StatelessWidget {
         valueListenable: ebolaGlassStatus,
         builder: (_, snapshot, __) => _statusPanel(snapshot)),
       const SizedBox(height: 14),
-      _heading('AR AI SMART GLASSES', 'EBOLA AION smart glasses'),
+      _heading('EBOLA GLASS STORE', 'Package prices • hardware support varies'),
       ValueListenableBuilder<EbolaGlassStatus>(
         valueListenable: ebolaGlassStatus,
         builder: (_, snapshot, __) => _glassCards(snapshot)),
@@ -143,8 +143,24 @@ class EbolaAionHomeV2 extends StatelessWidget {
     ]);
   }
 
-  Widget _glassCards(EbolaGlassStatus snapshot) => _glass('EBOLA AION G1', 'assets/images/g3.png',
-      snapshot.connected ? 'Camera SDK connected' : 'Connect your glasses', snapshot.connected);
+  Widget _glassCards(EbolaGlassStatus snapshot) => Column(children: [
+    _glass('EBOLA G1 PRO • \$250', 'assets/images/g3.png',
+      snapshot.connected ? 'Camera SDK connected' : 'Open glass controls', snapshot.connected),
+    const SizedBox(height: 8),
+    _glass('EBOLA G2 PRO • \$500', 'assets/images/ebola_voice_glasses.png',
+      'Open glass controls → G2 connection test', false),
+    const SizedBox(height: 8),
+    _plannedGlass('EBOLA G3 PRO AR • \$1,000', 'AR display • proposed package'),
+    const SizedBox(height: 8),
+    _plannedGlass('EBOLA G4 SPATIAL • \$5,000', 'Spatial display • proposed package'),
+  ]);
+
+  Widget _plannedGlass(String title, String subtitle) => _neonBox(child: ListTile(
+    leading: const Icon(Icons.visibility, color: _red),
+    title: Text(title, style: const TextStyle(color: _red, fontWeight: FontWeight.bold)),
+    subtitle: Text('$subtitle\nCompatible hardware/SDK required • Not connected'),
+    trailing: const Icon(Icons.lock_outline, color: _muted),
+  ));
 
   Widget _glass(String title, String asset, String status, bool connected) => GestureDetector(
     onTap: onGlasses,
