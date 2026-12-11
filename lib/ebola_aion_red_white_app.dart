@@ -141,7 +141,21 @@ class _ShellState extends State<_Shell> with WidgetsBindingObserver {
     final s=(d.inSeconds%60).toString().padLeft(2,'0');
     return '$h:$m:$s';
   }
-  void _openCamera() {
+  String? _cameraOwner;
+  bool _cameraEntryBusy = false;
+  Future<void> _openCamera() async {
+    if (_cameraEntryBusy || _memberLoading) return;
+    _cameraEntryBusy = true;
+    try {
+      await _syncMember();
+      if (!mounted || _member == null) return;
+      if (_cameraOwner != null && _cameraOwner != _member!.userCode) {
+        ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text(
+          'Account changed. Close the app and use the correct member account. Camera session not opened.')));
+        return;
+      }
+      _cameraOwner = _member!.userCode;
+    } finally { _cameraEntryBusy = false; }
     _event('Opened native glasses camera controls');
     setState(() { _cameraOpened = true; _cameraVisible = true; });
   }

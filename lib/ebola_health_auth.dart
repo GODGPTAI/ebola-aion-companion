@@ -12,7 +12,7 @@ class EbolaHealthSession {
     if (value is! Map || value['ok'] != true) return null;
     final code = value['user_code'], name = value['full_name'];
     if (code is! String || !RegExp(r'^EBOLA[A-Z0-9]+$').hasMatch(code) ||
-        name is! String || name.length > 300) return null;
+        name is! String || name.trim().isEmpty || name.length > 300) return null;
     String? optional(String key) {
       final v = value[key];
       return v is String && v.length <= 300 ? v : null;
@@ -40,7 +40,7 @@ Uri ebolaAccountEntryUri(EbolaAccountEntry entry) {
     case EbolaAccountEntry.signup:
       return Uri.https(host, '/signup.php', {'ref': 'EBOLA000001'});
     case EbolaAccountEntry.session:
-      return Uri.https(host, '/ai/health/sdk_token.php', {'view': 'account'});
+      return Uri.https(host, '/relay/wearables/member_profile.php', {'view': 'account'});
   }
 }
 
@@ -58,7 +58,8 @@ class EbolaHealthAuth extends StatefulWidget {
 }
 class _EbolaHealthAuthState extends State<EbolaHealthAuth> {
   static const _root = 'https://ebolascan.online';
-  static const _path = '/ai/health/sdk_token.php';
+  String get _path => widget.profileOnly && !_saving
+      ? '/relay/wearables/member_profile.php' : '/ai/health/sdk_token.php';
   bool get _saving => widget.report != null;
   Uri get _endpoint => Uri.parse('$_root$_path').replace(queryParameters:
     {'view': _saving ? 'save' : widget.profileOnly ? 'account' : 'authorize'});
@@ -137,6 +138,11 @@ class _EbolaHealthAuthState extends State<EbolaHealthAuth> {
     try {
       if (await _web.currentUrl() != url) return;
       if (!_isEndpoint(url)) {
+        if (widget.profileOnly && Uri.parse(url).host == 'ebolascan.online' &&
+            Uri.parse(url).path == '/dashboard.php') {
+          await _web.loadRequest(_endpoint);
+          return;
+        }
         if (Uri.parse(url).path == _path) {
           _fail('The server authorization route is outdated or redirected incorrectly. Deploy the matching server files.');
           return;
