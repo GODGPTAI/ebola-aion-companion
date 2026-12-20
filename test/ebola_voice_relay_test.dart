@@ -7,6 +7,8 @@ void main() {
     expect(EbolaVoiceCommand.relayText('Hey Ebola, What is this?'), 'What is this?');
     expect(EbolaVoiceCommand.relayText('Hey Ebola'), isNull);
     expect(EbolaVoiceCommand.relayText('What is this?'), isNull);
+    expect(EbolaVoiceCommand.relayText('What is this?', awake: true), 'What is this?');
+    expect(EbolaVoiceCommand.relayText('Hello Ebola, Explain this'), 'Explain this');
   });
   test('photo analysis only for explicit affirmative combined command', () {
     expect(EbolaVoiceCommand.photoQuestion('photo lo aur batao yeh kya hai'), true);

@@ -1,0 +1,1652 @@
+[
+ {
+  "section": "topstepPopup",
+  "label": "💰 Daily P&L",
+  "prompt": "Topstep: Analyze daily P&L",
+  "action": "selectPrompt('Topstep: Analyze daily P&L')"
+ },
+ {
+  "section": "topstepPopup",
+  "label": "📉 Drawdown Limit",
+  "prompt": "Topstep: Check drawdown limit",
+  "action": "selectPrompt('Topstep: Check drawdown limit')"
+ },
+ {
+  "section": "topstepPopup",
+  "label": "🏦 Funded Account",
+  "prompt": "Topstep: View funded account",
+  "action": "selectPrompt('Topstep: View funded account')"
+ },
+ {
+  "section": "topstepPopup",
+  "label": "📋 Trading Rules",
+  "prompt": "Topstep: Get trading rules",
+  "action": "selectPrompt('Topstep: Get trading rules')"
+ },
+ {
+  "section": "topstepPopup",
+  "label": "📊 Performance Report",
+  "prompt": "Topstep: Generate performance report",
+  "action": "selectPrompt('Topstep: Generate performance report')"
+ },
+ {
+  "section": "chatPopup",
+  "label": "General Chat",
+  "prompt": "General AI Chat",
+  "action": "selectPrompt('General AI Chat')"
+ },
+ {
+  "section": "chatPopup",
+  "label": "Ask Questions",
+  "prompt": "Ask any question",
+  "action": "selectPrompt('Ask any question')"
+ },
+ {
+  "section": "chatPopup",
+  "label": "Summarize",
+  "prompt": "Summarize this document",
+  "action": "selectPrompt('Summarize this document')"
+ },
+ {
+  "section": "chatPopup",
+  "label": "Translate",
+  "prompt": "Translate to English",
+  "action": "selectPrompt('Translate to English')"
+ },
+ {
+  "section": "chatPopup",
+  "label": "Rewrite",
+  "prompt": "Rewrite this text",
+  "action": "selectPrompt('Rewrite this text')"
+ },
+ {
+  "section": "chatPopup",
+  "label": "Explain Simply",
+  "prompt": "Explain in simple terms",
+  "action": "selectPrompt('Explain in simple terms')"
+ },
+ {
+  "section": "chatPopup",
+  "label": "Brainstorm",
+  "prompt": "Brainstorm ideas about",
+  "action": "selectPrompt('Brainstorm ideas about')"
+ },
+ {
+  "section": "chatPopup",
+  "label": "Long Doc Chat",
+  "prompt": "Long document analysis",
+  "action": "selectPrompt('Long document analysis')"
+ },
+ {
+  "section": "chatPopup",
+  "label": "Multi-file Chat",
+  "prompt": "Multi-file conversation",
+  "action": "selectPrompt('Multi-file conversation')"
+ },
+ {
+  "section": "chatPopup",
+  "label": "Memory Chat",
+  "prompt": "Conversation memory",
+  "action": "selectPrompt('Conversation memory')"
+ },
+ {
+  "section": "imagePopup",
+  "label": "Text to Image",
+  "prompt": "Generate an image of",
+  "action": "selectPrompt('Generate an image of')"
+ },
+ {
+  "section": "imagePopup",
+  "label": "Image to Image",
+  "prompt": "Transform this image",
+  "action": "selectPrompt('Transform this image')"
+ },
+ {
+  "section": "imagePopup",
+  "label": "Photo Enhancement",
+  "prompt": "Enhance this photo",
+  "action": "selectPrompt('Enhance this photo')"
+ },
+ {
+  "section": "imagePopup",
+  "label": "Logo Generation",
+  "prompt": "Generate a logo for",
+  "action": "selectPrompt('Generate a logo for')"
+ },
+ {
+  "section": "imagePopup",
+  "label": "Poster Generation",
+  "prompt": "Create a poster for",
+  "action": "selectPrompt('Create a poster for')"
+ },
+ {
+  "section": "imagePopup",
+  "label": "Product Image",
+  "prompt": "Generate a product image",
+  "action": "selectPrompt('Generate a product image')"
+ },
+ {
+  "section": "imagePopup",
+  "label": "Image Variations",
+  "prompt": "Create multiple variations",
+  "action": "selectPrompt('Create multiple variations')"
+ },
+ {
+  "section": "imagePopup",
+  "label": "Character Generation",
+  "prompt": "Generate a character",
+  "action": "selectPrompt('Generate a character')"
+ },
+ {
+  "section": "imagePopup",
+  "label": "Sketch to Image",
+  "prompt": "Sketch to realistic image",
+  "action": "selectPrompt('Sketch to realistic image')"
+ },
+ {
+  "section": "imagePopup",
+  "label": "Background Generation",
+  "prompt": "Change background",
+  "action": "selectPrompt('Change background')"
+ },
+ {
+  "section": "videoPopup",
+  "label": "Text to Video",
+  "prompt": "Generate a video of",
+  "action": "selectPrompt('Generate a video of')"
+ },
+ {
+  "section": "videoPopup",
+  "label": "Image to Video",
+  "prompt": "Create video from image",
+  "action": "selectPrompt('Create video from image')"
+ },
+ {
+  "section": "videoPopup",
+  "label": "Video to Video",
+  "prompt": "Transform this video",
+  "action": "selectPrompt('Transform this video')"
+ },
+ {
+  "section": "videoPopup",
+  "label": "Talking Avatar Video",
+  "prompt": "Create a talking avatar video",
+  "action": "selectPrompt('Create a talking avatar video')"
+ },
+ {
+  "section": "videoPopup",
+  "label": "Product Ad Video",
+  "prompt": "Generate product ad video",
+  "action": "selectPrompt('Generate product ad video')"
+ },
+ {
+  "section": "videoPopup",
+  "label": "Cinematic Video",
+  "prompt": "Create cinematic video",
+  "action": "selectPrompt('Create cinematic video')"
+ },
+ {
+  "section": "videoPopup",
+  "label": "Social Media Reel",
+  "prompt": "Create social media reel",
+  "action": "selectPrompt('Create social media reel')"
+ },
+ {
+  "section": "videoPopup",
+  "label": "Video Extend",
+  "prompt": "Extend this video",
+  "action": "selectPrompt('Extend this video')"
+ },
+ {
+  "section": "videoPopup",
+  "label": "Video Style Transfer",
+  "prompt": "Apply video style transfer",
+  "action": "selectPrompt('Apply video style transfer')"
+ },
+ {
+  "section": "videoPopup",
+  "label": "Script to Video",
+  "prompt": "Script to video",
+  "action": "selectPrompt('Script to video')"
+ },
+ {
+  "section": "threePopup",
+  "label": "Text to 3D",
+  "prompt": "Generate a 3D model of",
+  "action": "selectPrompt('Generate a 3D model of')"
+ },
+ {
+  "section": "threePopup",
+  "label": "Image to 3D",
+  "prompt": "Create 3D from image",
+  "action": "selectPrompt('Create 3D from image')"
+ },
+ {
+  "section": "threePopup",
+  "label": "3D Character",
+  "prompt": "Generate 3D character",
+  "action": "selectPrompt('Generate 3D character')"
+ },
+ {
+  "section": "threePopup",
+  "label": "3D Product",
+  "prompt": "Generate 3D product",
+  "action": "selectPrompt('Generate 3D product')"
+ },
+ {
+  "section": "threePopup",
+  "label": "3D Building",
+  "prompt": "Generate 3D building",
+  "action": "selectPrompt('Generate 3D building')"
+ },
+ {
+  "section": "threePopup",
+  "label": "3D Game Asset",
+  "prompt": "Generate game asset",
+  "action": "selectPrompt('Generate game asset')"
+ },
+ {
+  "section": "threePopup",
+  "label": "Texture Generation",
+  "prompt": "Generate texture",
+  "action": "selectPrompt('Generate texture')"
+ },
+ {
+  "section": "threePopup",
+  "label": "3D Animation",
+  "prompt": "Animate 3D model",
+  "action": "selectPrompt('Animate 3D model')"
+ },
+ {
+  "section": "threePopup",
+  "label": "Export 3D",
+  "prompt": "Export as GLB, OBJ, FBX",
+  "action": "selectPrompt('Export as GLB, OBJ, FBX')"
+ },
+ {
+  "section": "threePopup",
+  "label": "Multi-view 3D",
+  "prompt": "Multi-view to 3D",
+  "action": "selectPrompt('Multi-view to 3D')"
+ },
+ {
+  "section": "codingPopup",
+  "label": "Text to Code",
+  "prompt": "Write code for",
+  "action": "selectPrompt('Write code for')"
+ },
+ {
+  "section": "codingPopup",
+  "label": "Code Completion",
+  "prompt": "Complete this code",
+  "action": "selectPrompt('Complete this code')"
+ },
+ {
+  "section": "codingPopup",
+  "label": "Bug Detection",
+  "prompt": "Find bugs in this code",
+  "action": "selectPrompt('Find bugs in this code')"
+ },
+ {
+  "section": "codingPopup",
+  "label": "Code Repair",
+  "prompt": "Fix this code",
+  "action": "selectPrompt('Fix this code')"
+ },
+ {
+  "section": "codingPopup",
+  "label": "Code Explanation",
+  "prompt": "Explain this code",
+  "action": "selectPrompt('Explain this code')"
+ },
+ {
+  "section": "codingPopup",
+  "label": "Language Conversion",
+  "prompt": "Convert to Python",
+  "action": "selectPrompt('Convert to Python')"
+ },
+ {
+  "section": "codingPopup",
+  "label": "Security Audit",
+  "prompt": "Security audit this code",
+  "action": "selectPrompt('Security audit this code')"
+ },
+ {
+  "section": "codingPopup",
+  "label": "Unit Test Generation",
+  "prompt": "Generate unit tests",
+  "action": "selectPrompt('Generate unit tests')"
+ },
+ {
+  "section": "codingPopup",
+  "label": "API Generation",
+  "prompt": "Generate an API for",
+  "action": "selectPrompt('Generate an API for')"
+ },
+ {
+  "section": "codingPopup",
+  "label": "Full Project",
+  "prompt": "Generate a full project",
+  "action": "selectPrompt('Generate a full project')"
+ },
+ {
+  "section": "websitePopup",
+  "label": "Text to Website",
+  "prompt": "Generate a website for",
+  "action": "selectPrompt('Generate a website for')"
+ },
+ {
+  "section": "websitePopup",
+  "label": "Image to Website",
+  "prompt": "Create website from image",
+  "action": "selectPrompt('Create website from image')"
+ },
+ {
+  "section": "websitePopup",
+  "label": "Landing Page",
+  "prompt": "Create landing page",
+  "action": "selectPrompt('Create landing page')"
+ },
+ {
+  "section": "websitePopup",
+  "label": "E-commerce",
+  "prompt": "Create e-commerce site",
+  "action": "selectPrompt('Create e-commerce site')"
+ },
+ {
+  "section": "websitePopup",
+  "label": "Admin Dashboard",
+  "prompt": "Create admin dashboard",
+  "action": "selectPrompt('Create admin dashboard')"
+ },
+ {
+  "section": "websitePopup",
+  "label": "Responsive Design",
+  "prompt": "Generate responsive design",
+  "action": "selectPrompt('Generate responsive design')"
+ },
+ {
+  "section": "websitePopup",
+  "label": "Content Generator",
+  "prompt": "Generate website content",
+  "action": "selectPrompt('Generate website content')"
+ },
+ {
+  "section": "websitePopup",
+  "label": "SEO Optimization",
+  "prompt": "SEO optimize this site",
+  "action": "selectPrompt('SEO optimize this site')"
+ },
+ {
+  "section": "websitePopup",
+  "label": "Website Repair",
+  "prompt": "Fix website errors",
+  "action": "selectPrompt('Fix website errors')"
+ },
+ {
+  "section": "websitePopup",
+  "label": "Export Code",
+  "prompt": "Export HTML, CSS, JS",
+  "action": "selectPrompt('Export HTML, CSS, JS')"
+ },
+ {
+  "section": "docsPopup",
+  "label": "Text to Document",
+  "prompt": "Generate a document about",
+  "action": "selectPrompt('Generate a document about')"
+ },
+ {
+  "section": "docsPopup",
+  "label": "PDF Summarization",
+  "prompt": "Summarize this PDF",
+  "action": "selectPrompt('Summarize this PDF')"
+ },
+ {
+  "section": "docsPopup",
+  "label": "DOCX Analysis",
+  "prompt": "Analyze this DOCX",
+  "action": "selectPrompt('Analyze this DOCX')"
+ },
+ {
+  "section": "docsPopup",
+  "label": "Document Q&A",
+  "prompt": "Answer questions from document",
+  "action": "selectPrompt('Answer questions from document')"
+ },
+ {
+  "section": "docsPopup",
+  "label": "Contract Analysis",
+  "prompt": "Analyze this contract",
+  "action": "selectPrompt('Analyze this contract')"
+ },
+ {
+  "section": "docsPopup",
+  "label": "Report Generation",
+  "prompt": "Generate a report on",
+  "action": "selectPrompt('Generate a report on')"
+ },
+ {
+  "section": "docsPopup",
+  "label": "Resume Generation",
+  "prompt": "Create a resume for",
+  "action": "selectPrompt('Create a resume for')"
+ },
+ {
+  "section": "docsPopup",
+  "label": "Letter Generation",
+  "prompt": "Write a letter to",
+  "action": "selectPrompt('Write a letter to')"
+ },
+ {
+  "section": "docsPopup",
+  "label": "Document Translation",
+  "prompt": "Translate this document",
+  "action": "selectPrompt('Translate this document')"
+ },
+ {
+  "section": "docsPopup",
+  "label": "Export Document",
+  "prompt": "Export as PDF or DOCX",
+  "action": "selectPrompt('Export as PDF or DOCX')"
+ },
+ {
+  "section": "dataPopup",
+  "label": "Excel Analysis",
+  "prompt": "Analyze this Excel file",
+  "action": "selectPrompt('Analyze this Excel file')"
+ },
+ {
+  "section": "dataPopup",
+  "label": "CSV Analysis",
+  "prompt": "Analyze this CSV",
+  "action": "selectPrompt('Analyze this CSV')"
+ },
+ {
+  "section": "dataPopup",
+  "label": "Formula Generation",
+  "prompt": "Generate a formula for",
+  "action": "selectPrompt('Generate a formula for')"
+ },
+ {
+  "section": "dataPopup",
+  "label": "Data Cleaning",
+  "prompt": "Clean this data",
+  "action": "selectPrompt('Clean this data')"
+ },
+ {
+  "section": "dataPopup",
+  "label": "Table Generation",
+  "prompt": "Generate a table for",
+  "action": "selectPrompt('Generate a table for')"
+ },
+ {
+  "section": "dataPopup",
+  "label": "Chart Generation",
+  "prompt": "Generate a chart for",
+  "action": "selectPrompt('Generate a chart for')"
+ },
+ {
+  "section": "dataPopup",
+  "label": "P&L Report",
+  "prompt": "Calculate P&L",
+  "action": "selectPrompt('Calculate P&L')"
+ },
+ {
+  "section": "dataPopup",
+  "label": "Financial Calculation",
+  "prompt": "Perform financial calculation",
+  "action": "selectPrompt('Perform financial calculation')"
+ },
+ {
+  "section": "dataPopup",
+  "label": "Duplicate Detection",
+  "prompt": "Find duplicates",
+  "action": "selectPrompt('Find duplicates')"
+ },
+ {
+  "section": "dataPopup",
+  "label": "Excel Export",
+  "prompt": "Export as Excel",
+  "action": "selectPrompt('Export as Excel')"
+ },
+ {
+  "section": "searchPopup",
+  "label": "Live Web Search",
+  "prompt": "Live web search for",
+  "action": "selectPrompt('Live web search for')"
+ },
+ {
+  "section": "searchPopup",
+  "label": "Deep Research",
+  "prompt": "Deep research on",
+  "action": "selectPrompt('Deep research on')"
+ },
+ {
+  "section": "searchPopup",
+  "label": "News Search",
+  "prompt": "Search news about",
+  "action": "selectPrompt('Search news about')"
+ },
+ {
+  "section": "searchPopup",
+  "label": "Image Search",
+  "prompt": "Search images of",
+  "action": "selectPrompt('Search images of')"
+ },
+ {
+  "section": "searchPopup",
+  "label": "Product Search",
+  "prompt": "Search products like",
+  "action": "selectPrompt('Search products like')"
+ },
+ {
+  "section": "searchPopup",
+  "label": "Academic Research",
+  "prompt": "Search academic papers",
+  "action": "selectPrompt('Search academic papers')"
+ },
+ {
+  "section": "searchPopup",
+  "label": "Website Comparison",
+  "prompt": "Compare websites",
+  "action": "selectPrompt('Compare websites')"
+ },
+ {
+  "section": "searchPopup",
+  "label": "Source Verification",
+  "prompt": "Verify this source",
+  "action": "selectPrompt('Verify this source')"
+ },
+ {
+  "section": "searchPopup",
+  "label": "Citation Generation",
+  "prompt": "Generate citations for",
+  "action": "selectPrompt('Generate citations for')"
+ },
+ {
+  "section": "searchPopup",
+  "label": "Research Report",
+  "prompt": "Generate research report",
+  "action": "selectPrompt('Generate research report')"
+ },
+ {
+  "section": "agentPopup",
+  "label": "Create Custom Agent",
+  "prompt": "Create a custom AI agent for",
+  "action": "selectPrompt('Create a custom AI agent for')"
+ },
+ {
+  "section": "agentPopup",
+  "label": "Website Research Agent",
+  "prompt": "Research agent for website",
+  "action": "selectPrompt('Research agent for website')"
+ },
+ {
+  "section": "agentPopup",
+  "label": "Coding Agent",
+  "prompt": "Coding assistant agent",
+  "action": "selectPrompt('Coding assistant agent')"
+ },
+ {
+  "section": "agentPopup",
+  "label": "Support Agent",
+  "prompt": "Customer support agent",
+  "action": "selectPrompt('Customer support agent')"
+ },
+ {
+  "section": "agentPopup",
+  "label": "Trading Agent",
+  "prompt": "Trading analysis agent",
+  "action": "selectPrompt('Trading analysis agent')"
+ },
+ {
+  "section": "agentPopup",
+  "label": "Document Agent",
+  "prompt": "Document processing agent",
+  "action": "selectPrompt('Document processing agent')"
+ },
+ {
+  "section": "agentPopup",
+  "label": "Email Agent",
+  "prompt": "Email assistant agent",
+  "action": "selectPrompt('Email assistant agent')"
+ },
+ {
+  "section": "agentPopup",
+  "label": "Workflow Agent",
+  "prompt": "Workflow automation agent",
+  "action": "selectPrompt('Workflow automation agent')"
+ },
+ {
+  "section": "agentPopup",
+  "label": "Multi-agent",
+  "prompt": "Multi-agent collaboration",
+  "action": "selectPrompt('Multi-agent collaboration')"
+ },
+ {
+  "section": "agentPopup",
+  "label": "Scheduled Agent",
+  "prompt": "Scheduled agent tasks",
+  "action": "selectPrompt('Scheduled agent tasks')"
+ },
+ {
+  "section": "audioPopup",
+  "label": "Text to Music",
+  "prompt": "Generate music for",
+  "action": "selectPrompt('Generate music for')"
+ },
+ {
+  "section": "audioPopup",
+  "label": "Instrumental",
+  "prompt": "Create instrumental music",
+  "action": "selectPrompt('Create instrumental music')"
+ },
+ {
+  "section": "audioPopup",
+  "label": "Background Music",
+  "prompt": "Create background music",
+  "action": "selectPrompt('Create background music')"
+ },
+ {
+  "section": "audioPopup",
+  "label": "Remix Generation",
+  "prompt": "Remix this song",
+  "action": "selectPrompt('Remix this song')"
+ },
+ {
+  "section": "audioPopup",
+  "label": "Beat Generation",
+  "prompt": "Generate a beat for",
+  "action": "selectPrompt('Generate a beat for')"
+ },
+ {
+  "section": "audioPopup",
+  "label": "Jingle Generation",
+  "prompt": "Create a jingle for",
+  "action": "selectPrompt('Create a jingle for')"
+ },
+ {
+  "section": "audioPopup",
+  "label": "Music Extend",
+  "prompt": "Extend this music",
+  "action": "selectPrompt('Extend this music')"
+ },
+ {
+  "section": "audioPopup",
+  "label": "Vocal Removal",
+  "prompt": "Remove vocals",
+  "action": "selectPrompt('Remove vocals')"
+ },
+ {
+  "section": "audioPopup",
+  "label": "Style Transfer",
+  "prompt": "Apply music style transfer",
+  "action": "selectPrompt('Apply music style transfer')"
+ },
+ {
+  "section": "audioPopup",
+  "label": "Lyrics to Song",
+  "prompt": "Lyrics to song",
+  "action": "selectPrompt('Lyrics to song')"
+ },
+ {
+  "section": "avatarPopup",
+  "label": "Text to Avatar",
+  "prompt": "Create an avatar for",
+  "action": "selectPrompt('Create an avatar for')"
+ },
+ {
+  "section": "avatarPopup",
+  "label": "Photo to Avatar",
+  "prompt": "Create avatar from photo",
+  "action": "selectPrompt('Create avatar from photo')"
+ },
+ {
+  "section": "avatarPopup",
+  "label": "Talking Avatar",
+  "prompt": "Create a talking avatar",
+  "action": "selectPrompt('Create a talking avatar')"
+ },
+ {
+  "section": "avatarPopup",
+  "label": "3D Avatar",
+  "prompt": "Create 3D avatar",
+  "action": "selectPrompt('Create 3D avatar')"
+ },
+ {
+  "section": "avatarPopup",
+  "label": "Cartoon Avatar",
+  "prompt": "Create cartoon avatar",
+  "action": "selectPrompt('Create cartoon avatar')"
+ },
+ {
+  "section": "avatarPopup",
+  "label": "Professional Avatar",
+  "prompt": "Create professional avatar",
+  "action": "selectPrompt('Create professional avatar')"
+ },
+ {
+  "section": "avatarPopup",
+  "label": "Gaming Avatar",
+  "prompt": "Create gaming avatar",
+  "action": "selectPrompt('Create gaming avatar')"
+ },
+ {
+  "section": "avatarPopup",
+  "label": "Avatar Voice",
+  "prompt": "Add voice to avatar",
+  "action": "selectPrompt('Add voice to avatar')"
+ },
+ {
+  "section": "avatarPopup",
+  "label": "Avatar Animation",
+  "prompt": "Animate avatar",
+  "action": "selectPrompt('Animate avatar')"
+ },
+ {
+  "section": "avatarPopup",
+  "label": "Avatar Video",
+  "prompt": "Generate avatar video",
+  "action": "selectPrompt('Generate avatar video')"
+ },
+ {
+  "section": "tradePopup",
+  "label": "Market Analysis",
+  "prompt": "Analyze current market",
+  "action": "selectPrompt('Analyze current market')"
+ },
+ {
+  "section": "tradePopup",
+  "label": "Chart Analysis",
+  "prompt": "Analyze this chart",
+  "action": "selectPrompt('Analyze this chart')"
+ },
+ {
+  "section": "tradePopup",
+  "label": "Buy/Sell Signals",
+  "prompt": "Generate buy/sell signals",
+  "action": "selectPrompt('Generate buy/sell signals')"
+ },
+ {
+  "section": "tradePopup",
+  "label": "Support/Resistance",
+  "prompt": "Find support/resistance",
+  "action": "selectPrompt('Find support/resistance')"
+ },
+ {
+  "section": "tradePopup",
+  "label": "Risk Calculation",
+  "prompt": "Calculate risk for trade",
+  "action": "selectPrompt('Calculate risk for trade')"
+ },
+ {
+  "section": "tradePopup",
+  "label": "Trading Plan",
+  "prompt": "Create a trading plan",
+  "action": "selectPrompt('Create a trading plan')"
+ },
+ {
+  "section": "tradePopup",
+  "label": "Position Analysis",
+  "prompt": "Analyze this position",
+  "action": "selectPrompt('Analyze this position')"
+ },
+ {
+  "section": "tradePopup",
+  "label": "P&L Report",
+  "prompt": "Generate P&L report",
+  "action": "selectPrompt('Generate P&L report')"
+ },
+ {
+  "section": "tradePopup",
+  "label": "News Sentiment",
+  "prompt": "Analyze market sentiment",
+  "action": "selectPrompt('Analyze market sentiment')"
+ },
+ {
+  "section": "tradePopup",
+  "label": "Strategy Backtesting",
+  "prompt": "Backtest a strategy",
+  "action": "selectPrompt('Backtest a strategy')"
+ },
+ {
+  "section": "imageEditPopup",
+  "label": "➕ Add Object",
+  "prompt": "Add an object to this image",
+  "action": "selectPrompt('Add an object to this image')"
+ },
+ {
+  "section": "imageEditPopup",
+  "label": "➖ Remove Object",
+  "prompt": "Remove an object from this image",
+  "action": "selectPrompt('Remove an object from this image')"
+ },
+ {
+  "section": "imageEditPopup",
+  "label": "🔄 Replace Object",
+  "prompt": "Replace an object in this image",
+  "action": "selectPrompt('Replace an object in this image')"
+ },
+ {
+  "section": "imageEditPopup",
+  "label": "👕 Change Clothes",
+  "prompt": "Change clothes in this image",
+  "action": "selectPrompt('Change clothes in this image')"
+ },
+ {
+  "section": "imageEditPopup",
+  "label": "🌄 Change Background",
+  "prompt": "Change background of this image",
+  "action": "selectPrompt('Change background of this image')"
+ },
+ {
+  "section": "imageEditPopup",
+  "label": "🎨 Change Style",
+  "prompt": "Change style of this image",
+  "action": "selectPrompt('Change style of this image')"
+ },
+ {
+  "section": "imageEditPopup",
+  "label": "↔️ Expand Image",
+  "prompt": "Expand this image",
+  "action": "selectPrompt('Expand this image')"
+ },
+ {
+  "section": "imageEditPopup",
+  "label": "🕰️ Restore Old Photo",
+  "prompt": "Restore this old photo",
+  "action": "selectPrompt('Restore this old photo')"
+ },
+ {
+  "section": "imageEditPopup",
+  "label": "😊 Fix Face/Hands",
+  "prompt": "Fix face or hands in this image",
+  "action": "selectPrompt('Fix face or hands in this image')"
+ },
+ {
+  "section": "imageEditPopup",
+  "label": "🎨 Color Correction",
+  "prompt": "Apply color correction",
+  "action": "selectPrompt('Apply color correction')"
+ },
+ {
+  "section": "upscalePopup",
+  "label": "🖼️ Image Upscale",
+  "prompt": "Upscale this image",
+  "action": "selectPrompt('Upscale this image')"
+ },
+ {
+  "section": "upscalePopup",
+  "label": "🎬 Video Upscale",
+  "prompt": "Upscale this video",
+  "action": "selectPrompt('Upscale this video')"
+ },
+ {
+  "section": "upscalePopup",
+  "label": "😊 Face Enhancement",
+  "prompt": "Enhance this face",
+  "action": "selectPrompt('Enhance this face')"
+ },
+ {
+  "section": "upscalePopup",
+  "label": "🔍 Detail Recovery",
+  "prompt": "Recover details from this image",
+  "action": "selectPrompt('Recover details from this image')"
+ },
+ {
+  "section": "upscalePopup",
+  "label": "👁️ Blur Removal",
+  "prompt": "Remove blur from this image",
+  "action": "selectPrompt('Remove blur from this image')"
+ },
+ {
+  "section": "upscalePopup",
+  "label": "🔊 Noise Removal",
+  "prompt": "Remove noise from this image",
+  "action": "selectPrompt('Remove noise from this image')"
+ },
+ {
+  "section": "upscalePopup",
+  "label": "🌙 Low-light Enhancement",
+  "prompt": "Enhance low-light image",
+  "action": "selectPrompt('Enhance low-light image')"
+ },
+ {
+  "section": "upscalePopup",
+  "label": "🎨 Color Restoration",
+  "prompt": "Restore old photo color",
+  "action": "selectPrompt('Restore old photo color')"
+ },
+ {
+  "section": "upscalePopup",
+  "label": "🕰️ Old Photo Restoration",
+  "prompt": "Restore old photo",
+  "action": "selectPrompt('Restore old photo')"
+ },
+ {
+  "section": "upscalePopup",
+  "label": "📤 4K/8K Export",
+  "prompt": "Export 4K or 8K",
+  "action": "selectPrompt('Export 4K or 8K')"
+ },
+ {
+  "section": "backgroundPopup",
+  "label": "🧹 Background Removal",
+  "prompt": "Remove background from this image",
+  "action": "selectPrompt('Remove background from this image')"
+ },
+ {
+  "section": "backgroundPopup",
+  "label": "🔲 Transparent BG",
+  "prompt": "Make background transparent",
+  "action": "selectPrompt('Make background transparent')"
+ },
+ {
+  "section": "backgroundPopup",
+  "label": "🔄 Background Replacement",
+  "prompt": "Replace background with",
+  "action": "selectPrompt('Replace background with')"
+ },
+ {
+  "section": "backgroundPopup",
+  "label": "✨ AI BG Generation",
+  "prompt": "Generate AI background for",
+  "action": "selectPrompt('Generate AI background for')"
+ },
+ {
+  "section": "backgroundPopup",
+  "label": "📦 Product Background",
+  "prompt": "Create product background",
+  "action": "selectPrompt('Create product background')"
+ },
+ {
+  "section": "backgroundPopup",
+  "label": "🎥 Studio Background",
+  "prompt": "Create studio background",
+  "action": "selectPrompt('Create studio background')"
+ },
+ {
+  "section": "backgroundPopup",
+  "label": "🛂 Passport Background",
+  "prompt": "Create passport photo background",
+  "action": "selectPrompt('Create passport photo background')"
+ },
+ {
+  "section": "backgroundPopup",
+  "label": "🟩 Green Screen Removal",
+  "prompt": "Remove green screen",
+  "action": "selectPrompt('Remove green screen')"
+ },
+ {
+  "section": "backgroundPopup",
+  "label": "🎬 Video BG Removal",
+  "prompt": "Remove video background",
+  "action": "selectPrompt('Remove video background')"
+ },
+ {
+  "section": "backgroundPopup",
+  "label": "📂 Batch BG Processing",
+  "prompt": "Batch process backgrounds",
+  "action": "selectPrompt('Batch process backgrounds')"
+ },
+ {
+  "section": "facePopup",
+  "label": "👁️ Face Detection",
+  "prompt": "Detect faces in this image",
+  "action": "selectPrompt('Detect faces in this image')"
+ },
+ {
+  "section": "facePopup",
+  "label": "✨ Face Enhancement",
+  "prompt": "Enhance this face",
+  "action": "selectPrompt('Enhance this face')"
+ },
+ {
+  "section": "facePopup",
+  "label": "🕰️ Face Restoration",
+  "prompt": "Restore this face",
+  "action": "selectPrompt('Restore this face')"
+ },
+ {
+  "section": "facePopup",
+  "label": "🔄 Face Swap",
+  "prompt": "Swap face in this image",
+  "action": "selectPrompt('Swap face in this image')"
+ },
+ {
+  "section": "facePopup",
+  "label": "😄 Expression Change",
+  "prompt": "Change expression to",
+  "action": "selectPrompt('Change expression to')"
+ },
+ {
+  "section": "facePopup",
+  "label": "🕰️ Age Transformation",
+  "prompt": "Apply age transformation",
+  "action": "selectPrompt('Apply age transformation')"
+ },
+ {
+  "section": "facePopup",
+  "label": "💇 Hairstyle Change",
+  "prompt": "Change hairstyle to",
+  "action": "selectPrompt('Change hairstyle to')"
+ },
+ {
+  "section": "facePopup",
+  "label": "💄 Makeup Generation",
+  "prompt": "Generate makeup for",
+  "action": "selectPrompt('Generate makeup for')"
+ },
+ {
+  "section": "facePopup",
+  "label": "🖼️ Portrait Generation",
+  "prompt": "Generate a portrait of",
+  "action": "selectPrompt('Generate a portrait of')"
+ },
+ {
+  "section": "facePopup",
+  "label": "🎭 Face Animation",
+  "prompt": "Animate this face",
+  "action": "selectPrompt('Animate this face')"
+ },
+ {
+  "section": "ocrPopup",
+  "label": "🖼️ Image to Text",
+  "prompt": "Extract text from this image",
+  "action": "selectPrompt('Extract text from this image')"
+ },
+ {
+  "section": "ocrPopup",
+  "label": "📄 Scanned PDF to Text",
+  "prompt": "Extract text from scanned PDF",
+  "action": "selectPrompt('Extract text from scanned PDF')"
+ },
+ {
+  "section": "ocrPopup",
+  "label": "✍️ Handwriting Recognition",
+  "prompt": "Recognize handwriting",
+  "action": "selectPrompt('Recognize handwriting')"
+ },
+ {
+  "section": "ocrPopup",
+  "label": "🧾 Receipt Scanning",
+  "prompt": "Scan this receipt",
+  "action": "selectPrompt('Scan this receipt')"
+ },
+ {
+  "section": "ocrPopup",
+  "label": "🧾 Invoice Extraction",
+  "prompt": "Extract data from this invoice",
+  "action": "selectPrompt('Extract data from this invoice')"
+ },
+ {
+  "section": "ocrPopup",
+  "label": "🪪 ID Card Extraction",
+  "prompt": "Extract data from ID card",
+  "action": "selectPrompt('Extract data from ID card')"
+ },
+ {
+  "section": "ocrPopup",
+  "label": "📊 Table Extraction",
+  "prompt": "Extract table from image",
+  "action": "selectPrompt('Extract table from image')"
+ },
+ {
+  "section": "ocrPopup",
+  "label": "🌐 Multilingual OCR",
+  "prompt": "Multilingual OCR",
+  "action": "selectPrompt('Multilingual OCR')"
+ },
+ {
+  "section": "ocrPopup",
+  "label": "📋 Form Data Extraction",
+  "prompt": "Extract form data",
+  "action": "selectPrompt('Extract form data')"
+ },
+ {
+  "section": "ocrPopup",
+  "label": "📄 Searchable PDF",
+  "prompt": "Generate searchable PDF",
+  "action": "selectPrompt('Generate searchable PDF')"
+ },
+ {
+  "section": "lipSyncPopup",
+  "label": "🎙️ Audio to Lip Sync",
+  "prompt": "Sync audio to video",
+  "action": "selectPrompt('Sync audio to video')"
+ },
+ {
+  "section": "lipSyncPopup",
+  "label": "📝 Text to Talking Video",
+  "prompt": "Create talking video from text",
+  "action": "selectPrompt('Create talking video from text')"
+ },
+ {
+  "section": "lipSyncPopup",
+  "label": "🌐 Multilingual Lip Sync",
+  "prompt": "Multilingual lip sync",
+  "action": "selectPrompt('Multilingual lip sync')"
+ },
+ {
+  "section": "lipSyncPopup",
+  "label": "🎬 Face Video Lip Sync",
+  "prompt": "Sync to face video",
+  "action": "selectPrompt('Sync to face video')"
+ },
+ {
+  "section": "lipSyncPopup",
+  "label": "👤 Avatar Lip Sync",
+  "prompt": "Sync to avatar",
+  "action": "selectPrompt('Sync to avatar')"
+ },
+ {
+  "section": "lipSyncPopup",
+  "label": "🎵 Song Lip Sync",
+  "prompt": "Sync to song",
+  "action": "selectPrompt('Sync to song')"
+ },
+ {
+  "section": "lipSyncPopup",
+  "label": "🔁 Dialogue Replacement",
+  "prompt": "Replace dialogue",
+  "action": "selectPrompt('Replace dialogue')"
+ },
+ {
+  "section": "lipSyncPopup",
+  "label": "🎙️ Voice Dub Lip Sync",
+  "prompt": "Voice dub lip sync",
+  "action": "selectPrompt('Voice dub lip sync')"
+ },
+ {
+  "section": "lipSyncPopup",
+  "label": "👥 Multi-person Lip Sync",
+  "prompt": "Multi-person lip sync",
+  "action": "selectPrompt('Multi-person lip sync')"
+ },
+ {
+  "section": "lipSyncPopup",
+  "label": "📤 Lip Sync Video Export",
+  "prompt": "Export lip sync video",
+  "action": "selectPrompt('Export lip sync video')"
+ },
+ {
+  "section": "transcriptionPopup",
+  "label": "🎙️ Audio to Text",
+  "prompt": "Transcribe this audio",
+  "action": "selectPrompt('Transcribe this audio')"
+ },
+ {
+  "section": "transcriptionPopup",
+  "label": "🎬 Video to Text",
+  "prompt": "Transcribe this video",
+  "action": "selectPrompt('Transcribe this video')"
+ },
+ {
+  "section": "transcriptionPopup",
+  "label": "👤 Speaker Detection",
+  "prompt": "Detect different speakers",
+  "action": "selectPrompt('Detect different speakers')"
+ },
+ {
+  "section": "transcriptionPopup",
+  "label": "🕒 Timestamp Generation",
+  "prompt": "Generate timestamps",
+  "action": "selectPrompt('Generate timestamps')"
+ },
+ {
+  "section": "transcriptionPopup",
+  "label": "🤝 Meeting Transcription",
+  "prompt": "Transcribe meeting",
+  "action": "selectPrompt('Transcribe meeting')"
+ },
+ {
+  "section": "transcriptionPopup",
+  "label": "📜 Subtitle Generation",
+  "prompt": "Generate subtitles",
+  "action": "selectPrompt('Generate subtitles')"
+ },
+ {
+  "section": "transcriptionPopup",
+  "label": "🌐 Language Detection",
+  "prompt": "Detect language",
+  "action": "selectPrompt('Detect language')"
+ },
+ {
+  "section": "transcriptionPopup",
+  "label": "🔄 Transcription Translation",
+  "prompt": "Translate transcription",
+  "action": "selectPrompt('Translate transcription')"
+ },
+ {
+  "section": "transcriptionPopup",
+  "label": "📄 Summary Generation",
+  "prompt": "Summarize transcription",
+  "action": "selectPrompt('Summarize transcription')"
+ },
+ {
+  "section": "transcriptionPopup",
+  "label": "📤 Export Transcription",
+  "prompt": "Export as TXT, DOCX, SRT",
+  "action": "selectPrompt('Export as TXT, DOCX, SRT')"
+ },
+ {
+  "section": "presentationPopup",
+  "label": "📝 Text to Presentation",
+  "prompt": "Create a presentation about",
+  "action": "selectPrompt('Create a presentation about')"
+ },
+ {
+  "section": "presentationPopup",
+  "label": "📄 Document to Slides",
+  "prompt": "Convert document to slides",
+  "action": "selectPrompt('Convert document to slides')"
+ },
+ {
+  "section": "presentationPopup",
+  "label": "📄 PDF to Slides",
+  "prompt": "Convert PDF to slides",
+  "action": "selectPrompt('Convert PDF to slides')"
+ },
+ {
+  "section": "presentationPopup",
+  "label": "📋 Presentation Outline",
+  "prompt": "Generate presentation outline",
+  "action": "selectPrompt('Generate presentation outline')"
+ },
+ {
+  "section": "presentationPopup",
+  "label": "📝 Slide Content",
+  "prompt": "Generate slide content",
+  "action": "selectPrompt('Generate slide content')"
+ },
+ {
+  "section": "presentationPopup",
+  "label": "🎨 Auto Slide Design",
+  "prompt": "Auto-design slides",
+  "action": "selectPrompt('Auto-design slides')"
+ },
+ {
+  "section": "presentationPopup",
+  "label": "📊 Chart Creation",
+  "prompt": "Create charts and diagrams",
+  "action": "selectPrompt('Create charts and diagrams')"
+ },
+ {
+  "section": "presentationPopup",
+  "label": "📝 Speaker Notes",
+  "prompt": "Generate speaker notes",
+  "action": "selectPrompt('Generate speaker notes')"
+ },
+ {
+  "section": "presentationPopup",
+  "label": "🌐 Presentation Translation",
+  "prompt": "Translate presentation",
+  "action": "selectPrompt('Translate presentation')"
+ },
+ {
+  "section": "presentationPopup",
+  "label": "📤 PPTX Export",
+  "prompt": "Export as PPTX",
+  "action": "selectPrompt('Export as PPTX')"
+ },
+ {
+  "section": "workflowPopup",
+  "label": "📊 Visual Workflow Builder",
+  "prompt": "Create a visual workflow for",
+  "action": "selectPrompt('Create a visual workflow for')"
+ },
+ {
+  "section": "workflowPopup",
+  "label": "🔗 Prompt Chain Creation",
+  "prompt": "Create a prompt chain for",
+  "action": "selectPrompt('Create a prompt chain for')"
+ },
+ {
+  "section": "workflowPopup",
+  "label": "📁 File Processing Workflow",
+  "prompt": "Create a file processing workflow",
+  "action": "selectPrompt('Create a file processing workflow')"
+ },
+ {
+  "section": "workflowPopup",
+  "label": "🖼️ Image Workflow",
+  "prompt": "Create image generation workflow",
+  "action": "selectPrompt('Create image generation workflow')"
+ },
+ {
+  "section": "workflowPopup",
+  "label": "🎬 Video Workflow",
+  "prompt": "Create video generation workflow",
+  "action": "selectPrompt('Create video generation workflow')"
+ },
+ {
+  "section": "workflowPopup",
+  "label": "🤖 AI Agent Workflow",
+  "prompt": "Create AI agent workflow",
+  "action": "selectPrompt('Create AI agent workflow')"
+ },
+ {
+  "section": "workflowPopup",
+  "label": "🌐 API Workflow",
+  "prompt": "Create API workflow",
+  "action": "selectPrompt('Create API workflow')"
+ },
+ {
+  "section": "workflowPopup",
+  "label": "🔀 Conditional Workflow",
+  "prompt": "Create conditional workflow",
+  "action": "selectPrompt('Create conditional workflow')"
+ },
+ {
+  "section": "workflowPopup",
+  "label": "🕒 Scheduled Workflow",
+  "prompt": "Create scheduled workflow",
+  "action": "selectPrompt('Create scheduled workflow')"
+ },
+ {
+  "section": "workflowPopup",
+  "label": "📂 Workflow Templates",
+  "prompt": "Browse workflow templates",
+  "action": "selectPrompt('Browse workflow templates')"
+ },
+ {
+  "section": "modelPopup",
+  "label": "🤖 Select AI Model",
+  "prompt": "Select AI model for",
+  "action": "selectPrompt('Select AI model for')"
+ },
+ {
+  "section": "modelPopup",
+  "label": "⚖️ Compare Models",
+  "prompt": "Compare AI models",
+  "action": "selectPrompt('Compare AI models')"
+ },
+ {
+  "section": "modelPopup",
+  "label": "📝 Text Model",
+  "prompt": "Text model for",
+  "action": "selectPrompt('Text model for')"
+ },
+ {
+  "section": "modelPopup",
+  "label": "👁️ Vision Model",
+  "prompt": "Vision model for",
+  "action": "selectPrompt('Vision model for')"
+ },
+ {
+  "section": "modelPopup",
+  "label": "🖼️ Image Model",
+  "prompt": "Image model for",
+  "action": "selectPrompt('Image model for')"
+ },
+ {
+  "section": "modelPopup",
+  "label": "🎬 Video Model",
+  "prompt": "Video model for",
+  "action": "selectPrompt('Video model for')"
+ },
+ {
+  "section": "modelPopup",
+  "label": "🎙️ Audio Model",
+  "prompt": "Audio model for",
+  "action": "selectPrompt('Audio model for')"
+ },
+ {
+  "section": "modelPopup",
+  "label": "🧊 3D Model",
+  "prompt": "3D model for",
+  "action": "selectPrompt('3D model for')"
+ },
+ {
+  "section": "modelPopup",
+  "label": "🔌 Custom Model",
+  "prompt": "Custom model endpoint",
+  "action": "selectPrompt('Custom model endpoint')"
+ },
+ {
+  "section": "modelPopup",
+  "label": "🔄 Auto Routing",
+  "prompt": "Automatic model routing",
+  "action": "selectPrompt('Automatic model routing')"
+ },
+ {
+  "section": "deepThinkPopup",
+  "label": "🧩 Complex Problem Solving",
+  "prompt": "Solve this complex problem",
+  "action": "selectPrompt('Solve this complex problem')"
+ },
+ {
+  "section": "deepThinkPopup",
+  "label": "📊 Step-by-step Analysis",
+  "prompt": "Step-by-step analysis of",
+  "action": "selectPrompt('Step-by-step analysis of')"
+ },
+ {
+  "section": "deepThinkPopup",
+  "label": "💻 Large Codebase Analysis",
+  "prompt": "Analyze this large codebase",
+  "action": "selectPrompt('Analyze this large codebase')"
+ },
+ {
+  "section": "deepThinkPopup",
+  "label": "📄 Long Document Reasoning",
+  "prompt": "Analyze this long document",
+  "action": "selectPrompt('Analyze this long document')"
+ },
+ {
+  "section": "deepThinkPopup",
+  "label": "💼 Business Strategy",
+  "prompt": "Business strategy for",
+  "action": "selectPrompt('Business strategy for')"
+ },
+ {
+  "section": "deepThinkPopup",
+  "label": "💰 Financial Reasoning",
+  "prompt": "Financial reasoning about",
+  "action": "selectPrompt('Financial reasoning about')"
+ },
+ {
+  "section": "deepThinkPopup",
+  "label": "📚 Research Synthesis",
+  "prompt": "Research synthesis on",
+  "action": "selectPrompt('Research synthesis on')"
+ },
+ {
+  "section": "deepThinkPopup",
+  "label": "⚖️ Decision Comparison",
+  "prompt": "Decision comparison for",
+  "action": "selectPrompt('Decision comparison for')"
+ },
+ {
+  "section": "deepThinkPopup",
+  "label": "🐛 Error Investigation",
+  "prompt": "Investigate this error",
+  "action": "selectPrompt('Investigate this error')"
+ },
+ {
+  "section": "deepThinkPopup",
+  "label": "📄 Final Report",
+  "prompt": "Generate detailed final report",
+  "action": "selectPrompt('Generate detailed final report')"
+ },
+ {
+  "section": "researchPopup",
+  "label": "📖 Topic Research",
+  "prompt": "Research topic:",
+  "action": "selectPrompt('Research topic:')"
+ },
+ {
+  "section": "researchPopup",
+  "label": "🌐 Website Research",
+  "prompt": "Research this website",
+  "action": "selectPrompt('Research this website')"
+ },
+ {
+  "section": "researchPopup",
+  "label": "🎓 Academic Research",
+  "prompt": "Academic paper research on",
+  "action": "selectPrompt('Academic paper research on')"
+ },
+ {
+  "section": "researchPopup",
+  "label": "🏢 Competitor Research",
+  "prompt": "Competitor research for",
+  "action": "selectPrompt('Competitor research for')"
+ },
+ {
+  "section": "researchPopup",
+  "label": "📊 Market Research",
+  "prompt": "Market research for",
+  "action": "selectPrompt('Market research for')"
+ },
+ {
+  "section": "researchPopup",
+  "label": "📦 Product Research",
+  "prompt": "Product research for",
+  "action": "selectPrompt('Product research for')"
+ },
+ {
+  "section": "researchPopup",
+  "label": "⚖️ Legal Research",
+  "prompt": "Legal information research",
+  "action": "selectPrompt('Legal information research')"
+ },
+ {
+  "section": "researchPopup",
+  "label": "📂 Source Collection",
+  "prompt": "Collect sources for",
+  "action": "selectPrompt('Collect sources for')"
+ },
+ {
+  "section": "researchPopup",
+  "label": "📝 Citation-based Answer",
+  "prompt": "Citation-based answer for",
+  "action": "selectPrompt('Citation-based answer for')"
+ },
+ {
+  "section": "researchPopup",
+  "label": "📄 Research Report",
+  "prompt": "Generate full research report",
+  "action": "selectPrompt('Generate full research report')"
+ },
+ {
+  "section": "designPopup",
+  "label": "🏷️ Logo Design",
+  "prompt": "Design a logo for",
+  "action": "selectPrompt('Design a logo for')"
+ },
+ {
+  "section": "designPopup",
+  "label": "🖼️ Poster Design",
+  "prompt": "Design a poster for",
+  "action": "selectPrompt('Design a poster for')"
+ },
+ {
+  "section": "designPopup",
+  "label": "📌 Banner Design",
+  "prompt": "Design a banner for",
+  "action": "selectPrompt('Design a banner for')"
+ },
+ {
+  "section": "designPopup",
+  "label": "📱 Social Media Post",
+  "prompt": "Create social media post",
+  "action": "selectPrompt('Create social media post')"
+ },
+ {
+  "section": "designPopup",
+  "label": "🪪 Business Card",
+  "prompt": "Design a business card",
+  "action": "selectPrompt('Design a business card')"
+ },
+ {
+  "section": "designPopup",
+  "label": "📄 Brochure Design",
+  "prompt": "Design a brochure",
+  "action": "selectPrompt('Design a brochure')"
+ },
+ {
+  "section": "designPopup",
+  "label": "📦 Product Packaging",
+  "prompt": "Design product packaging",
+  "action": "selectPrompt('Design product packaging')"
+ },
+ {
+  "section": "designPopup",
+  "label": "🎬 YouTube Thumbnail",
+  "prompt": "Create YouTube thumbnail",
+  "action": "selectPrompt('Create YouTube thumbnail')"
+ },
+ {
+  "section": "designPopup",
+  "label": "📱 App UI Design",
+  "prompt": "Design app UI for",
+  "action": "selectPrompt('Design app UI for')"
+ },
+ {
+  "section": "designPopup",
+  "label": "🎨 Brand Kit",
+  "prompt": "Generate brand kit for",
+  "action": "selectPrompt('Generate brand kit for')"
+ },
+ {
+  "section": "appPopup",
+  "label": "📱 Text to App",
+  "prompt": "Generate a mobile app for",
+  "action": "selectPrompt('Generate a mobile app for')"
+ },
+ {
+  "section": "appPopup",
+  "label": "🤖 Android App",
+  "prompt": "Generate Android app for",
+  "action": "selectPrompt('Generate Android app for')"
+ },
+ {
+  "section": "appPopup",
+  "label": "🍎 iOS App",
+  "prompt": "Generate iOS app for",
+  "action": "selectPrompt('Generate iOS app for')"
+ },
+ {
+  "section": "appPopup",
+  "label": "📱 Flutter App",
+  "prompt": "Generate Flutter app for",
+  "action": "selectPrompt('Generate Flutter app for')"
+ },
+ {
+  "section": "appPopup",
+  "label": "⚛️ React Native",
+  "prompt": "Generate React Native app",
+  "action": "selectPrompt('Generate React Native app')"
+ },
+ {
+  "section": "appPopup",
+  "label": "🎨 App UI Generator",
+  "prompt": "Generate app UI for",
+  "action": "selectPrompt('Generate app UI for')"
+ },
+ {
+  "section": "appPopup",
+  "label": "🌐 Backend API",
+  "prompt": "Generate backend API for",
+  "action": "selectPrompt('Generate backend API for')"
+ },
+ {
+  "section": "appPopup",
+  "label": "🗄️ Database Integration",
+  "prompt": "Generate database integration",
+  "action": "selectPrompt('Generate database integration')"
+ },
+ {
+  "section": "appPopup",
+  "label": "🔐 Authentication System",
+  "prompt": "Generate authentication system",
+  "action": "selectPrompt('Generate authentication system')"
+ },
+ {
+  "section": "appPopup",
+  "label": "📤 APK Export",
+  "prompt": "Export APK project",
+  "action": "selectPrompt('Export APK project')"
+ }
+]

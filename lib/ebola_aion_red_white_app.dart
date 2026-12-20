@@ -14,6 +14,8 @@ import 'ebola_health_auth.dart';
 import 'ebola_referral_card.dart';
 import 'ebola_voice_screen.dart';
 import 'ebola_spatial_intelligence.dart';
+import 'ebola_simple_entry.dart';
+import 'ebola_member_workspace.dart';
 
 const Color _red = Color(0xFFD00029);
 const Color _darkRed = Color(0xFF94001E);
@@ -37,12 +39,39 @@ class EbolaAionRedWhiteApp extends StatelessWidget {
       appBarTheme: const AppBarTheme(backgroundColor: Color(0xFFD00029),
         foregroundColor: Colors.white, elevation: 0),
     ),
-    home: const _Shell(),
+    home: const _MemberLanding(),
+  );
+}
+
+// The protected native companion is reached only after member verification.
+class _MemberLanding extends StatefulWidget {
+  const _MemberLanding();
+  @override State<_MemberLanding> createState() => _MemberLandingState();
+}
+
+class _MemberLandingState extends State<_MemberLanding> {
+  bool _opening = false;
+  Future<void> _enter(EbolaAccountEntry entry) async {
+    if (_opening) return;
+    _opening = true;
+    try {
+      final member = await Navigator.of(context).push<EbolaHealthSession>(
+        MaterialPageRoute(builder: (_) => EbolaAccountWeb(entry: entry)));
+      if (!mounted || member == null) return;
+      await Navigator.of(context).push<void>(
+        MaterialPageRoute(builder: (_) => _Shell(initialMember: member)));
+    } finally { _opening = false; }
+  }
+
+  @override Widget build(BuildContext context) => EbolaSimpleEntry(
+    onLogin: () => unawaited(_enter(EbolaAccountEntry.login)),
+    onSignup: () => unawaited(_enter(EbolaAccountEntry.signup)),
   );
 }
 
 class _Shell extends StatefulWidget {
-  const _Shell();
+  const _Shell({required this.initialMember});
+  final EbolaHealthSession initialMember;
   @override State<_Shell> createState() => _ShellState();
 }
 
@@ -116,6 +145,8 @@ class _ShellState extends State<_Shell> with WidgetsBindingObserver {
   Duration get _duration => (_sessionEnded ?? DateTime.now()).difference(_started);
   @override void initState() {
     super.initState();
+    _member = widget.initialMember;
+    _memberStatus = 'Verified from member profile at entry.';
     WidgetsBinding.instance.addObserver(this);
     _ticker = Timer.periodic(const Duration(seconds: 1), (_) {
       if (mounted && _tracking && _tab == 0) setState(() {});
@@ -163,8 +194,20 @@ class _ShellState extends State<_Shell> with WidgetsBindingObserver {
   void _web(String title, String url) {
     _forgetMember();
     _event('Opened $title');
+    final target = Uri.tryParse(url);
+    if (target != null && !target.hasQuery && ebolaMemberWebUrl(url) &&
+        ['/dashboard.php', '/mainchatbar.php', '/krishna.php'].contains(target.path)) {
+      _workspace(target.path == '/dashboard.php'
+          ? EbolaWorkspaceStart.dashboard : EbolaWorkspaceStart.chat);
+      return;
+    }
     Navigator.of(context).push(MaterialPageRoute<void>(
       builder: (_) => _WebPage(title: title, url: url)));
+  }
+  void _workspace(EbolaWorkspaceStart start) {
+    _forgetMember();
+    Navigator.of(context).push(MaterialPageRoute<void>(
+      builder: (_) => EbolaAccountWeb(entry: EbolaAccountEntry.login, workspace: start)));
   }
   @override Widget build(BuildContext context) {
     final pages = [
@@ -534,6 +577,12 @@ class _ShellState extends State<_Shell> with WidgetsBindingObserver {
     _GradientHero(title:'YOUR DATA. YOUR CONTROL.',
       subtitle:'Authentication required before private media access',
       icon:Icons.lock_person_outlined),
+    const SizedBox(height:14),
+    _PrimaryAction(label:'SECURE GALLERY • ALL FILES',icon:Icons.folder_special_outlined,
+      onTap:()=>_workspace(EbolaWorkspaceStart.gallery)),
+    const SizedBox(height:8),
+    _PrimaryAction(label:'KRISHNA AI • FLOATING CHAT & ATTACH',icon:Icons.attach_file,
+      onTap:()=>_workspace(EbolaWorkspaceStart.chat)),
     const SizedBox(height:14),
     _Panel(children:[
       const _MiniTitle(Icons.photo_camera_outlined,'CAMERA & PRIVATE MEDIA'),

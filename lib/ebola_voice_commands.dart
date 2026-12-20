@@ -44,10 +44,10 @@ class EbolaVoiceCommand {
 
   // Arbitrary requests require a fresh, anchored wake phrase, not a loose
   // match in background speech. Preserve the original text for AI routing.
-  static String? relayText(String input) {
-    final match = RegExp(r'^(?:hey ebola|hey e bola|हे इबोला|हेय इबोला|हे एबोला|হেই ইবোলা|হে ইবোলা|ஹே எபோலா|హే ఎబోలా|હે ઇબોલા|ہے ایبولا|ہی ایبولا|هاي إيبولا|هي إيبولا)(?:[ ,.!?;:।،؟！]+|$)', caseSensitive: false).firstMatch(input.trim());
-    if (match == null) return null;
-    final text = input.trim().substring(match.end).trim();
+  static String? relayText(String input, {bool awake = false}) {
+    final match = RegExp(r'^(?:hey ebola|hey e bola|hello ebola|हेलो इबोला|हे इबोला|हेय इबोला|हे एबोला|হেই ইবোলা|হে ইবোলা|ஹே எபோலா|హే ఎబోలా|હે ઇબોલા|ہے ایبولا|ہی ایبولا|هاي إيبولا|هي إيبولا)(?:[ ,.!?;:।،؟！]+|$)', caseSensitive: false).firstMatch(input.trim());
+    if (match == null && !awake) return null;
+    final text = match == null ? input.trim() : input.trim().substring(match.end).trim();
     return text.isEmpty || text.length > 1800 ? null : text;
   }
 
@@ -57,7 +57,7 @@ class EbolaVoiceCommand {
 
   static EbolaVoiceAction? parse(String input, {bool awake = false, String locale = 'en'}) {
     var words = input.toLowerCase().trim().replaceAll(RegExp(r'[,!.?;:।،؟！]'), ' ').replaceAll(RegExp(r'\s+'), ' ').trim();
-    final prefix = RegExp(r'^(?:hey ebola|hey e bola|हे इबोला|हेय इबोला|हे एबोला|হেই ইবোলা|হে ইবোলা|ஹே எபோலா|హే ఎబోలా|હે ઇબોલા|ہے ایبولا|ہی ایبولا|هاي إيبولا|هي إيبولا)(?: |$)');
+    final prefix = RegExp(r'^(?:hey ebola|hey e bola|hello ebola|हेलो इबोला|हे इबोला|हेय इबोला|हे एबोला|হেই ইবোলা|হে ইবোলা|ஹே எபோலா|హే ఎబోలా|હે ઇબોલા|ہے ایبولا|ہی ایبولا|هاي إيبولا|هي إيبولا)(?: |$)');
     final match = prefix.firstMatch(words);
     if (match != null) {
       words = words.substring(match.end).trim();

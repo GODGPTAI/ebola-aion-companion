@@ -1,4 +1,4 @@
-name: EBOLA V04 APK - Spatial Studio and SDK audit
+name: EBOLA V07 APK - Glass Voice and Spatial Intent
 on:
   workflow_dispatch:
   push:
@@ -8,6 +8,9 @@ on:
       - 'pubspec.yaml'
       - 'scripts/prepare_voice_android.py'
       - 'scripts/prepare_brand_audio_android.py'
+      - 'scripts/prepare_member_picker_android.py'
+      - 'tools/test_member_workspace.cjs'
+      - 'tools/test_member_picker.py'
       - 'assets/images/EBOLA.png'
       - 'test/**'
       - 'tools/test_spatial_bridge.cjs'
@@ -41,6 +44,8 @@ jobs:
           grep -nE 'startScan\(|bleScanEveStm|connect\(ConnectBean|takePhoto\(|startVideo\(|stopVideo\(|downloadMediaFilesToDir' lib/ebola_aion_camera_probe.dart
       - name: Verify local Glass-to-3D selection bridge
         run: node tools/test_spatial_bridge.cjs
+      - name: Verify native voice and existing intent catalogue
+        run: node tools/glass_voice_v07/test_native_voice.cjs && node tools/glass_voice_v07/test_native_intent.cjs
       - name: Restore Flutter dependencies
         run: |
           cd packages/ebola_wearable_sdk
@@ -65,10 +70,16 @@ jobs:
         run: python3 scripts/prepare_voice_android.py .
       - name: Prepare EBOLA launcher and media volume
         run: python3 scripts/prepare_brand_audio_android.py .
+      - name: Prepare Android private file chooser
+        run: python3 scripts/prepare_member_picker_android.py .
+      - name: Verify existing chat and gallery bridge
+        run: |
+          python3 tools/test_member_picker.py
+          node tools/test_member_workspace.cjs
       - name: Static analysis
         run: flutter analyze --no-fatal-infos --no-fatal-warnings
       - name: Test HEY EBOLA command grammar
-        run: flutter test test/ebola_voice_commands_test.dart test/ebola_media_volume_test.dart test/ebola_voice_relay_test.dart test/ebola_chehra360_scan_test.dart
+        run: flutter test test/ebola_voice_commands_test.dart test/ebola_media_volume_test.dart test/ebola_voice_relay_test.dart test/ebola_chehra360_scan_test.dart test/ebola_simple_entry_test.dart test/ebola_member_workspace_test.dart
       - name: Prepare Android API 36 for Shen AI
         shell: bash
         run: |
@@ -93,10 +104,12 @@ jobs:
           # EBOLA_NEON_ENTRYPOINT_GUARD_V1 - fail closed; never build demo or red-white instead
           tr -d '\r' < scripts/ebola_gradle_retry.sh > "$RUNNER_TEMP/ebola_gradle_retry.sh"
           bash "$RUNNER_TEMP/ebola_gradle_retry.sh" lib/ebola_aion_red_white_app.dart ebola-aion-neon-debug.apk
+          cp build/app/outputs/flutter-apk/app-debug.apk build/app/outputs/flutter-apk/EBOLAVERSE.apk
+          sha256sum build/app/outputs/flutter-apk/EBOLAVERSE.apk
       - name: Upload APK only after successful build
         uses: actions/upload-artifact@v4
         with:
-          name: EBOLA_V04_SPATIAL_Debug_APK_NOT_HARDWARE_VERIFIED
-          path: build/app/outputs/flutter-apk/app-debug.apk
+          name: EBOLA_V07_GLASS_VOICE_XR_Debug_APK_NOT_HARDWARE_VERIFIED
+          path: build/app/outputs/flutter-apk/EBOLAVERSE.apk
           if-no-files-found: error
           retention-days: 7

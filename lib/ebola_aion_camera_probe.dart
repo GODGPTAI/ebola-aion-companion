@@ -15,7 +15,10 @@ import 'dart:ui' as ui;
 import 'ebola_camera_transfer_guard.dart';
 import 'ebola_voice_commands.dart';
 import 'ebola_media_volume.dart';
-import 'ebola_krishna_media_send.dart';
+import 'ebola_simple_entry.dart';
+import 'ebola_member_workspace.dart';
+import 'ebola_health_auth.dart';
+import 'ebola_glass_voice_session.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:moyoung_glasses_ble_plugin/moyoung_glasses_ble.dart';
@@ -97,6 +100,7 @@ class _EbolaAionCameraProbeState extends State<EbolaAionCameraProbe> with Widget
   bool _voiceSessionActive = false;
   bool _krishnaVoiceConsent = false;
   Completer<File?>? _voicePhoto;
+  EbolaGlassVoiceSession? _glassVoice;
   bool _voiceStarting = false;
   bool _voiceExecuting = false;
   bool _foreground = true;
@@ -787,6 +791,7 @@ class _EbolaAionCameraProbeState extends State<EbolaAionCameraProbe> with Widget
           onError: (error) {
             if (!mounted || !_voiceSessionActive) return;
             setState(() => _voiceListening = false);
+            if (_voiceExecuting) return; // ignore expected stop/cancel callback during a turn
             final code = error.errorMsg;
             if (code == 'error_no_match' || code == 'error_speech_timeout') {
               _scheduleVoice();
@@ -865,7 +870,7 @@ class _EbolaAionCameraProbeState extends State<EbolaAionCameraProbe> with Widget
     final awake = _wakeUntil?.isAfter(DateTime.now()) ?? false;
     final action = EbolaVoiceCommand.parse(words, awake: awake, locale: _voiceLocale ?? '');
     final question = action == null && _krishnaVoiceConsent
-        ? EbolaVoiceCommand.relayText(words) : null;
+        ? EbolaVoiceCommand.relayText(words, awake: awake) : null;
     if (action == null && question == null) return;
     setState(() => _voiceExecuting = true);
     _voiceRetry?.cancel();
@@ -876,7 +881,7 @@ class _EbolaAionCameraProbeState extends State<EbolaAionCameraProbe> with Widget
       if (action == EbolaVoiceAction.wake) {
         await _speakVoice(EbolaVoiceAction.wake, epoch);
         if (_canListen && epoch == _voiceEpoch) {
-          _wakeUntil = DateTime.now().add(const Duration(seconds: 8));
+          _wakeUntil = DateTime.now().add(const Duration(seconds: 20));
         }
         return;
       }
@@ -888,7 +893,20 @@ class _EbolaAionCameraProbeState extends State<EbolaAionCameraProbe> with Widget
       if (action == null) return;
       switch (action) {
         case EbolaVoiceAction.photo:
-          if (!_videoCommandSent) { await _speakVoice(action, epoch); if (_canListen && epoch == _voiceEpoch) await _photoAi(); }
+          if (!_videoCommandSent) {
+            await _speakVoice(action, epoch);
+            if (_canListen && epoch == _voiceEpoch) {
+              if (_krishnaVoiceConsent) {
+                final photo = await _captureVoicePhoto();
+                if (photo != null && _canListen && epoch == _voiceEpoch) {
+                  final bridge = _ensureGlassVoice();
+                  final ok = bridge != null && await bridge.attach(photo);
+                  if (mounted) setState(() => _voiceStatus = ok ? 'Photo attached to existing chat — not sent' : 'Photo local only — attachment unavailable');
+                  if (ok) _wakeUntil = DateTime.now().add(const Duration(seconds: 20));
+                }
+              } else { await _photoAi(); }
+            }
+          }
           break;
         case EbolaVoiceAction.startVideo:
           if (!_videoCommandSent) { await _speakVoice(action, epoch); if (_canListen && epoch == _voiceEpoch) await _startGlassVideo(); }
@@ -912,7 +930,7 @@ class _EbolaAionCameraProbeState extends State<EbolaAionCameraProbe> with Widget
       }
     } finally {
       if (mounted) setState(() => _voiceExecuting = false);
-      if (_canListen && epoch == _voiceEpoch) _scheduleVoice();
+      if (_canListen && epoch == _voiceEpoch) _scheduleVoice(const Duration(milliseconds: 650));
     }
   }
 
@@ -941,11 +959,82 @@ class _EbolaAionCameraProbeState extends State<EbolaAionCameraProbe> with Widget
     }
     if (!_canListen || !_krishnaVoiceConsent || epoch != _voiceEpoch) return;
     final locale = _voiceLocale ?? '';
-    // Stop recognition before opening the AI page: no self-trigger from replies.
-    await _stopVoiceSession('KRISHNA voice request • microphone paused');
-    if (!mounted || !_foreground || !_connected || !_cameraConsent || !_krishnaVoiceConsent) return;
-    await Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) =>
-      EbolaKrishnaMediaSend(file: photo, isVideo: false, voicePrompt: question, voiceLocale: locale)));
+    final bridge = _ensureGlassVoice();
+    if (bridge == null) {
+      await _stopVoiceSession('Verify member session before voice send.');
+      return;
+    }
+    setState(() => _voiceStatus = 'KRISHNA • sending your question');
+    final response = await bridge.send(question, locale, photo: photo);
+    if (!_canListen || epoch != _voiceEpoch || !_krishnaVoiceConsent) return;
+    final status = response['status'];
+    if (status == 'reply') {
+      final reply = response['reply'] as String? ?? '';
+      final language = response['language'] as String? ?? locale;
+      await _speakAnswer(reply, language, epoch);
+    } else if (status == 'media' || status == 'screen' || status == 'navigation') {
+      await _speakAnswer(EbolaVoiceCommand.language(locale) == 'hi'
+          ? 'कृपया स्क्रीन देखें।' : 'Please check the screen for the result or next step.', locale, epoch);
+    } else {
+      await _stopVoiceSession('Request not confirmed ($status). Check KRISHNA before sending again.');
+      return;
+    }
+    if (_canListen && epoch == _voiceEpoch) {
+      _wakeUntil = DateTime.now().add(const Duration(seconds: 20));
+      _voiceEnd?.cancel();
+      _voiceEnd = Timer(const Duration(minutes: 5), () => unawaited(_stopVoiceSession('Voice session ended.')));
+      setState(() => _voiceStatus = 'Listening for your next question');
+    }
+  }
+
+  EbolaGlassVoiceSession? _ensureGlassVoice() {
+    final current = _glassVoice;
+    if (current != null && !current.closed) return current;
+    final owner = widget.ownerCode;
+    if (!mounted || owner == null || owner.isEmpty) return null;
+    final bridge = EbolaGlassVoiceSession(owner);
+    _glassVoice = bridge;
+    unawaited(Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) =>
+      EbolaAccountWeb(entry: EbolaAccountEntry.session, workspace: EbolaWorkspaceStart.dashboard, glassVoice: bridge))).then((_) {
+        bridge.close();
+        if (identical(_glassVoice,bridge)) {
+          _glassVoice=null;
+          if (mounted && _voiceSessionActive) unawaited(_stopVoiceSession('Voice stopped when dashboard closed.'));
+        }
+      }));
+    return bridge;
+  }
+
+  Future<File?> _captureVoicePhoto() async {
+    if ((_aiPhotoDeadline?.isAfter(DateTime.now()) ?? false) || _voicePhoto != null) return null;
+    final waiter = Completer<File?>();
+    _voicePhoto = waiter;
+    try {
+      await _photoAi();
+      return await waiter.future.timeout(const Duration(seconds: 45), onTimeout: () => null);
+    } finally { _voicePhoto = null; }
+  }
+
+  Future<void> _speakAnswer(String reply, String locale, int epoch) async {
+    if (reply.isEmpty || !_canListen || epoch != _voiceEpoch) return;
+    final tag = locale.replaceAll('_','-');
+    try {
+      if (await _tts.isLanguageAvailable(tag) != true) throw StateError('Language unavailable');
+      if (!_canListen || epoch != _voiceEpoch) return;
+      final result = await _tts.setLanguage(tag);
+      if (result != 1 && result != true) throw StateError('Language unavailable');
+      await _tts.awaitSpeakCompletion(true);
+      // Recognition stays paused throughout TTS, including long answers.
+      final clean=reply.replaceAll(RegExp(r'[`*#]'),'');
+      for (var start=0; start<clean.length; start+=1500) {
+        if (!_canListen || epoch != _voiceEpoch) return;
+        final end= start+1500 < clean.length ? start+1500 : clean.length;
+        await _tts.speak(clean.substring(start,end)).timeout(const Duration(seconds: 100));
+      }
+    } catch (_) {
+      try { await _tts.stop(); } catch (_) {}
+      _log('AI answer remains visible; matching Android TTS unavailable.');
+    }
   }
 
   Future<void> _speakVoice(EbolaVoiceAction action, int epoch) async {
@@ -972,6 +1061,8 @@ class _EbolaAionCameraProbeState extends State<EbolaAionCameraProbe> with Widget
 
   Future<void> _stopVoiceSession(String status) async {
     _voiceEpoch++;
+    _glassVoice?.close();
+    _glassVoice=null;
     final pending = _voicePhoto;
     if (pending != null && !pending.isCompleted) pending.complete(null);
     _voiceRetry?.cancel(); _voiceEnd?.cancel(); _wakeUntil = null;
@@ -1109,6 +1200,7 @@ class _EbolaAionCameraProbeState extends State<EbolaAionCameraProbe> with Widget
   @override
   void dispose() {
     WidgetsBinding.instance.removeObserver(this);
+    _glassVoice?.close();
     _voiceEpoch++; _voiceRetry?.cancel(); _voiceEnd?.cancel();
     _voiceSessionActive = false;
     _speech.cancel();
@@ -1257,9 +1349,13 @@ class _EbolaAionCameraProbeState extends State<EbolaAionCameraProbe> with Widget
           value: _voiceSessionActive, onChanged: (_voiceStarting || (!canCapture && !_voiceSessionActive)) ? null : (_) => _voiceCommand()),
         SwitchListTile(contentPadding: const EdgeInsets.symmetric(horizontal: 4),
           title: const Text('KRISHNA • voice auto-send'),
-          subtitle: const Text('Explicit HEY EBOLA questions only. Text requests go to signed-in KRISHNA. Requested glass photos open private Vault save; no external AI photo upload.'),
+          subtitle: const Text('Say HEY EBOLA then ask. Follow-up questions accepted for 20 seconds after answers. Photo command attaches a draft; selected attachments are sent with the next question via existing AI upload and billing. Android audio route must be paired.'),
           value: _krishnaVoiceConsent,
-          onChanged: _cameraConsent && !_voiceExecuting ? (value) => setState(() => _krishnaVoiceConsent = value) : null),
+          onChanged: _cameraConsent && !_voiceExecuting ? (value) {
+            setState(() => _krishnaVoiceConsent = value);
+            if (value && !_voiceSessionActive && _connected) unawaited(_voiceCommand());
+            if (!value && _voiceSessionActive) unawaited(_stopVoiceSession('AI voice consent revoked.'));
+          } : null),
         ListTile(leading: const Icon(Icons.graphic_eq), title: const Text('Microphone capabilities'),
           subtitle: const Text('Available inputs • noise and echo support'), onTap: _showMicCapabilities),
         if (_voiceLocales.isNotEmpty) ListTile(

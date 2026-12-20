@@ -48,9 +48,11 @@ Uri ebolaAccountEntryUri(EbolaAccountEntry entry) {
 /// Owns a finite loading/error state instead of a silent white WebView.
 class EbolaHealthAuth extends StatefulWidget {
   const EbolaHealthAuth({super.key, this.profileOnly = false,
-    this.session, this.report, this.entry = EbolaAccountEntry.session});
+    this.session, this.report, this.entry = EbolaAccountEntry.session,
+    this.profileHost});
   final bool profileOnly;
   final EbolaAccountEntry entry;
+  final String? profileHost;
   final EbolaHealthSession? session;
   final Map<String, Object?>? report;
   @override
@@ -61,14 +63,21 @@ class _EbolaHealthAuthState extends State<EbolaHealthAuth> {
   String get _path => widget.profileOnly && !_saving
       ? '/relay/wearables/member_profile.php' : '/ai/health/sdk_token.php';
   bool get _saving => widget.report != null;
-  Uri get _endpoint => Uri.parse('$_root$_path').replace(queryParameters:
-    {'view': _saving ? 'save' : widget.profileOnly ? 'account' : 'authorize'});
+  Uri get _endpoint {
+    final requested = widget.profileHost;
+    final base = widget.profileOnly &&
+        (requested == 'www.ebolascan.online' || requested == 'ebolascan.online')
+      ? 'https://$requested' : _root;
+    return Uri.parse('$base$_path').replace(queryParameters:
+      {'view': _saving ? 'save' : widget.profileOnly ? 'account' : 'authorize'});
+  }
   late final WebViewController _web;
   Timer? _timer;
   bool _done = false, _reading = false, _submitted = false, _loading = true;
   String? _error;
   String _status = 'Connecting to your EBOLA account…';
   int _attempt = 0;
+  int _dashboardRedirects = 0;
   String? _pendingFinishedUrl;
   bool _trusted(String url) {
     final u = Uri.tryParse(url);
@@ -118,12 +127,13 @@ class _EbolaHealthAuthState extends State<EbolaHealthAuth> {
   Future<void> _load({bool initial = false}) async {
     if (!mounted || _done) return;
     _attempt++;
+    _dashboardRedirects = 0;
     _pendingFinishedUrl = null;
     _submitted = false;
     setState(() { _loading = true; _error = null;
       _status = 'Connecting to your EBOLA account…'; });
     _arm();
-    final target = initial && widget.profileOnly
+    final target = initial && widget.profileOnly && widget.entry != EbolaAccountEntry.session
         ? ebolaAccountEntryUri(widget.entry) : _endpoint;
     try { await _web.loadRequest(target); }
     catch (_) { _fail('Unable to open the EBOLA service. Retry.'); }
@@ -138,9 +148,13 @@ class _EbolaHealthAuthState extends State<EbolaHealthAuth> {
     try {
       if (await _web.currentUrl() != url) return;
       if (!_isEndpoint(url)) {
-        if (widget.profileOnly && Uri.parse(url).host == 'ebolascan.online' &&
-            Uri.parse(url).path == '/dashboard.php') {
-          await _web.loadRequest(_endpoint);
+        if (widget.profileOnly && Uri.parse(url).path == '/dashboard.php') {
+          if (++_dashboardRedirects > 1) {
+            _fail('Member profile verification is unavailable. Return to your website dashboard.');
+            return;
+          }
+          await _web.loadRequest(Uri.https(Uri.parse(url).host, _path,
+            _endpoint.queryParameters));
           return;
         }
         if (Uri.parse(url).path == _path) {
@@ -211,6 +225,12 @@ class _EbolaHealthAuthState extends State<EbolaHealthAuth> {
       }
       dynamic failure;
       try { failure = jsonDecode(data['body']?.toString() ?? ''); } catch (_) {}
+      // A deployed member endpoint can return a JSON body instead of the
+      // HTML result element. Trust only the exact HTTPS endpoint already checked.
+      if (widget.profileOnly && !_saving) {
+        final parsed = EbolaHealthSession.parse(failure, profileOnly: true);
+        if (parsed != null) { _complete(parsed); return; }
+      }
       final detail = failure is Map ? failure['error'] : null;
       _fail(detail is String && detail.length <= 300 ? detail :
         'The authorization endpoint returned a blank or unexpected page. Check server deployment.');

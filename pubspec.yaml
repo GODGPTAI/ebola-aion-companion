@@ -2,7 +2,7 @@
 name: ebola_aion_companion
 description: EBOLA AION companion app for G1-G4 wearable models.
 publish_to: 'none'
-version: 0.1.3+4
+version: 0.1.6+7
 
 environment:
   sdk: '>=3.4.0 <4.0.0'
@@ -12,6 +12,7 @@ dependencies:
 
   moyoung_glasses_ble_plugin: 1.4.0
   webview_flutter: ^4.10.0
+  webview_flutter_android: ^4.0.0
   share_plus: 11.1.0
   flutter:
     sdk: flutter
