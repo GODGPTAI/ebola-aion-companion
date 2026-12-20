@@ -2,10 +2,12 @@ import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:video_player/video_player.dart';
 import 'ebola_krishna_media_send.dart';
+import 'ebola_spatial_intelligence.dart';
 
 /// Local playback and explicit private Vault save; no background upload.
 class EbolaMediaPreview extends StatefulWidget {
-  const EbolaMediaPreview({super.key, required this.file, required this.isVideo});
+  const EbolaMediaPreview({super.key, required this.file, required this.isVideo, this.ownerCode});
+  final String? ownerCode;
   final File file;
   final bool isVideo;
 
@@ -56,6 +58,15 @@ class _EbolaMediaPreviewState extends State<EbolaMediaPreview> {
                 builder: (_) => EbolaKrishnaMediaSend(file: widget.file, isVideo: widget.isVideo)));
             }), if (!widget.isVideo) IconButton(tooltip: 'Rotate photo', icon: const Icon(Icons.rotate_right),
             onPressed: () => setState(() => _quarterTurns = (_quarterTurns + 1) % 4))]),
+      bottomNavigationBar: !widget.isVideo && widget.ownerCode != null
+          ? SafeArea(child: Padding(padding: const EdgeInsets.all(12),
+              child: FilledButton.icon(
+                icon: const Icon(Icons.view_in_ar),
+                label: const Text('CREATE 3D FOR EBOLAVERSE'),
+                onPressed: () => Navigator.of(context).push(MaterialPageRoute<void>(
+                  builder: (_) => EbolaGlassSpatialStudio(photo: widget.file,
+                    ownerCode: widget.ownerCode!))),
+              ))) : null,
       backgroundColor: const Color(0xFF090B12),
       body: Center(child: Padding(
         padding: const EdgeInsets.all(16),

@@ -1,4 +1,4 @@
-name: EBOLA V03 APK - consolidated build and SDK audit
+name: EBOLA V04 APK - Spatial Studio and SDK audit
 on:
   workflow_dispatch:
   push:
@@ -10,6 +10,7 @@ on:
       - 'scripts/prepare_brand_audio_android.py'
       - 'assets/images/EBOLA.png'
       - 'test/**'
+      - 'tools/test_spatial_bridge.cjs'
       - 'test/ebola_media_volume_test.dart'
       - '.github/workflows/ebola-v03-final-apk.yml'
 jobs:
@@ -38,6 +39,8 @@ jobs:
           grep -nE 'moyoung_glasses_ble_plugin|flutter_blue_plus|permission_handler' pubspec.yaml
           echo 'Camera methods:'
           grep -nE 'startScan\(|bleScanEveStm|connect\(ConnectBean|takePhoto\(|startVideo\(|stopVideo\(|downloadMediaFilesToDir' lib/ebola_aion_camera_probe.dart
+      - name: Verify local Glass-to-3D selection bridge
+        run: node tools/test_spatial_bridge.cjs
       - name: Restore Flutter dependencies
         run: |
           cd packages/ebola_wearable_sdk
@@ -92,7 +95,7 @@ jobs:
       - name: Upload APK only after successful build
         uses: actions/upload-artifact@v4
         with:
-          name: EBOLA_V03_Debug_APK_NOT_HARDWARE_VERIFIED
+          name: EBOLA_V04_SPATIAL_Debug_APK_NOT_HARDWARE_VERIFIED
           path: build/app/outputs/flutter-apk/app-debug.apk
           if-no-files-found: error
           retention-days: 7

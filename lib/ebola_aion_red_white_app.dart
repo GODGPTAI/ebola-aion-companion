@@ -13,6 +13,7 @@ import 'ebola_chehra360_scan.dart';
 import 'ebola_health_auth.dart';
 import 'ebola_referral_card.dart';
 import 'ebola_voice_screen.dart';
+import 'ebola_spatial_intelligence.dart';
 
 const Color _red = Color(0xFFD00029);
 const Color _darkRed = Color(0xFF94001E);
@@ -218,7 +219,7 @@ class _ShellState extends State<_Shell> with WidgetsBindingObserver {
     return IndexedStack(index: _cameraVisible ? 1 : 0, children: [
       dashboard,
       if (_cameraOpened)
-        EbolaAionCameraProbe(active: _cameraVisible,
+        EbolaAionCameraProbe(active: _cameraVisible, ownerCode: _cameraOwner,
           onClose: () => setState(() => _cameraVisible = false))
       else
         const SizedBox.shrink(),
@@ -471,7 +472,18 @@ class _ShellState extends State<_Shell> with WidgetsBindingObserver {
   Widget _studioPage() => ListView(padding:const EdgeInsets.all(16),children:[
     const _SectionHeader(title:'EBOLAVERSE',
       subtitle:'3D • AR • VR • XR • Intelligent shopping', icon:Icons.view_in_ar),
-    _PrimaryAction(label:'OPEN EBOLAVERSE MARKETPLACE', icon:Icons.view_in_ar, onTap:_openVerse),
+    _PrimaryAction(label:'CREATE 3D FROM PRODUCT / PHOTO', icon:Icons.view_in_ar,
+      onTap:()=>openEbolaSpatialBrowser(context, EbolaSpatialDestination.studio)),
+    const SizedBox(height:8),
+    _PrimaryAction(label:'MY 3D • AR / VR / XR CLASSROOM', icon:Icons.school_outlined,
+      onTap:()=>openEbolaSpatialBrowser(context, EbolaSpatialDestination.classroom)),
+    const SizedBox(height:8),
+    _PrimaryAction(label:'OPEN EBOLAVERSE MARKETPLACE', icon:Icons.view_in_ar,
+      onTap:()=>openEbolaSpatialBrowser(context, EbolaSpatialDestination.marketplace)),
+    const SizedBox(height:8),
+    const Text('For a Glass photo: open Glass Capture, select your photo, then Create 3D. '
+      'Browser AR / XR may ask you to sign in separately. Supported hardware is required for real spatial tracking.',
+      style:TextStyle(fontSize:12,color:Color(0xFF665B60))),
     const SizedBox(height:12),
     _merchantWalletPanel(),
     const SizedBox(height:12),
@@ -485,7 +497,8 @@ class _ShellState extends State<_Shell> with WidgetsBindingObserver {
       const SizedBox(height:10),
       _ActionGrid(items:[
         _Action('Virtual Try-On',Icons.checkroom,_openVerse),
-        _Action('3D / AR / XR',Icons.view_in_ar,_openVerse),
+        _Action('3D / AR / XR',Icons.view_in_ar,
+          ()=>openEbolaSpatialBrowser(context, EbolaSpatialDestination.classroom)),
         _Action('Video AI',Icons.movie_filter_outlined,()=>_web('Video AI Workforce',
           'https://ebolascan.online/videoaiworkforce.php')),
         _Action('AI Vision',Icons.document_scanner_outlined,()=>_web('KRISHNA Vision',

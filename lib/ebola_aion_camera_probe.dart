@@ -23,7 +23,8 @@ import 'package:moyoung_glasses_ble_plugin/impl/moyoung_glasses_contants.dart' a
 import 'ebola_glass_status.dart';
 
 class EbolaAionCameraProbe extends StatefulWidget {
-  const EbolaAionCameraProbe({super.key, this.active = true, this.onClose});
+  const EbolaAionCameraProbe({super.key, this.active = true, this.onClose, this.ownerCode});
+  final String? ownerCode;
   final bool active;
   final VoidCallback? onClose;
   @override
@@ -986,7 +987,7 @@ class _EbolaAionCameraProbeState extends State<EbolaAionCameraProbe> with Widget
 
   void _openMedia(File file, bool video) {
     if (_voiceSessionActive) unawaited(_stopVoiceSession('Voice paused for media preview.'));
-    Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => EbolaMediaPreview(file: file, isVideo: video)));
+    Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => EbolaMediaPreview(file: file, isVideo: video, ownerCode: widget.ownerCode)));
   }
   Future<void> _refreshGlassBattery() async {
     await _run('Read glass battery', () async {
