@@ -91,7 +91,8 @@ jobs:
         run: |
           set -euo pipefail
           # EBOLA_NEON_ENTRYPOINT_GUARD_V1 - fail closed; never build demo or red-white instead
-          flutter build apk --debug --target lib/ebola_aion_red_white_app.dart
+          tr -d '\r' < scripts/ebola_gradle_retry.sh > "$RUNNER_TEMP/ebola_gradle_retry.sh"
+          bash "$RUNNER_TEMP/ebola_gradle_retry.sh" lib/ebola_aion_red_white_app.dart ebola-aion-neon-debug.apk
       - name: Upload APK only after successful build
         uses: actions/upload-artifact@v4
         with:
