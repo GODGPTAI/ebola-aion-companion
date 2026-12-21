@@ -29,6 +29,8 @@ class EbolaAionHomeV2 extends StatelessWidget {
       // Restore prominent controls above the account and health sections.
       _action('AI GLASS CONNECT', Icons.bluetooth_connected, onGlasses),
       const SizedBox(height: 8),
+      _quickActions(),
+      const SizedBox(height: 8),
       _action('EBOLAPE · TRAVEL & SERVICES', Icons.travel_explore, () => onService('EBOLAPE')),
       const SizedBox(height: 8),
       _action('KRISHNA AI · FLOATING CHAT & ATTACH', Icons.auto_awesome, onMainchat),
@@ -60,7 +62,7 @@ class EbolaAionHomeV2 extends StatelessWidget {
         valueListenable: ebolaGlassStatus,
         builder: (_, snapshot, __) => _glassCards(snapshot)),
       const SizedBox(height: 13),
-      _quickActions(), const SizedBox(height: 16),
+      const SizedBox(height: 16),
       _heading('ONE QR CODE • ALL POWER', 'Open the original signed-in QR on your dashboard'),
       _qrPanel(), const SizedBox(height: 16),
       _heading('EBOLA AI COMPANY OS', 'All requested modules • existing live services'),
@@ -190,8 +192,8 @@ class EbolaAionHomeV2 extends StatelessWidget {
 
   Widget _quickActions() => _neonBox(child: Column(children: [
     const Row(children: [Icon(Icons.flash_on, color: _red), SizedBox(width: 7),
-      Text('CAMERA • VOICE • MEDIA', style: TextStyle(color: _ink,
-        fontWeight: FontWeight.w900)), Spacer(), _Tag('HARDWARE TEST', green: false)]),
+      Expanded(child: Text('CAMERA • VOICE • MEDIA', style: TextStyle(color: _ink,
+        fontWeight: FontWeight.w900))), _Tag('HARDWARE TEST', green: false)]),
     const SizedBox(height: 12),
     LayoutBuilder(builder: (context, c) {
       final columns = c.maxWidth >= 520 ? 4 : 2;

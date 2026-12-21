@@ -1,4 +1,5 @@
 import 'ebola_gatt_inspector.dart';
+import 'ebola_glass_capture_panel.dart';
 import 'ebola_media_preview.dart'; // EBOLA_CAMERA_MEDIA_V1
 import 'package:flutter_blue_plus/flutter_blue_plus.dart';
 import 'package:speech_to_text/speech_to_text.dart';
@@ -1238,16 +1239,6 @@ class _EbolaAionCameraProbeState extends State<EbolaAionCameraProbe> with Widget
     ]));
   }
 
-  Widget _captureTile(String label, IconData icon, VoidCallback? action) => Expanded(child: Padding(
-    padding: const EdgeInsets.symmetric(horizontal: 3), child: Material(color: _panel,
-    borderRadius: BorderRadius.circular(18), child: InkWell(onTap: action,
-      borderRadius: BorderRadius.circular(18), child: Padding(padding: const EdgeInsets.symmetric(vertical: 15, horizontal: 2),
-      child: Column(mainAxisSize: MainAxisSize.min, children: [
-        Icon(icon, size: 28, color: action == null ? _muted : _neon),
-        const SizedBox(height: 7), Text(label, textAlign: TextAlign.center,
-          style: TextStyle(color: action == null ? _muted : const Color(0xFF242024), fontSize: 11, fontWeight: FontWeight.w600)),
-      ]))))));
-
   Widget _neonGallery() {
     final media = <(File, bool)>[
       if (_galleryFilter != 2) for (final photo in _importedPhotos) (photo, false),
@@ -1301,13 +1292,22 @@ class _EbolaAionCameraProbeState extends State<EbolaAionCameraProbe> with Widget
   Widget _cameraBody(BuildContext context) {
     if (_showDiagnostics) return _diagnosticScreen(context);
     final canCapture = !_busy && !_voiceExecuting && _connected && _cameraConsent;
+    final controls = EbolaGlassCapturePanel(
+      connected: _connected, consent: _cameraConsent,
+      busy: _busy || _voiceExecuting || _voiceStarting, videoRequested: _videoCommandSent,
+      voiceActive: _voiceSessionActive,
+      onConsent: _busy || _voiceExecuting || _voiceStarting || _videoCommandSent ? null : _setCameraConsent,
+      onPhoto: _photo, onAiPhoto: _photoAi,
+      onStartVideo: _startGlassVideo, onStopVideo: _stopGlassVideo,
+      onSync: _importMedia, onVoice: _voiceCommand,
+    );
     return Theme(data: ThemeData(useMaterial3: true, brightness: Brightness.light,
       scaffoldBackgroundColor: _night, colorScheme: ColorScheme.fromSeed(seedColor: _neon, brightness: Brightness.light),
       appBarTheme: const AppBarTheme(backgroundColor: _neon, foregroundColor: Colors.white)),
-      child: Scaffold(appBar: AppBar(leading: widget.onClose == null ? null : IconButton(icon: const Icon(Icons.arrow_back), onPressed: _handleBack), title: const Text('EBOLAVERSE'), actions: [
+      child: Scaffold(appBar: AppBar(leading: widget.onClose == null ? null : IconButton(icon: const Icon(Icons.arrow_back), onPressed: _handleBack), title: const Text('EBOLAVERSE • GLASS'), actions: [
         IconButton(tooltip: 'Device support', icon: const Icon(Icons.settings_outlined),
           onPressed: () { if (_voiceSessionActive) unawaited(_stopVoiceSession('Voice paused for support.')); setState(() => _showDiagnostics = true); }),
-      ]), body: ListView(padding: const EdgeInsets.fromLTRB(16, 10, 16, 28), children: [
+      ]), bottomNavigationBar: controls, body: ListView(padding: const EdgeInsets.fromLTRB(16, 10, 16, 16), children: [
         Container(padding: const EdgeInsets.all(18), decoration: BoxDecoration(
           gradient: const LinearGradient(colors: [Color(0xFFFFF2F4), Color(0xFFFFFFFF)], begin: Alignment.topLeft, end: Alignment.bottomRight),
           borderRadius: BorderRadius.circular(25), border: Border.all(color: _neon.withOpacity(.24))), child: Column(children: [
@@ -1317,6 +1317,12 @@ class _EbolaAionCameraProbeState extends State<EbolaAionCameraProbe> with Widget
                 Expanded(child: Text(_connected ? 'Connected' : 'Not connected', style: TextStyle(color: _connected ? const Color(0xFF087D36) : _muted, fontWeight: FontWeight.bold)))]),
               const SizedBox(height: 4), Text(_connected ? 'Camera link • ready for consent' : _scanPhase, style: const TextStyle(color: _muted, fontSize: 12)),
             ])), _batteryRing()]),
+            if (!_connected && _unverifiedSdkConnection)
+              OutlinedButton(onPressed: _busy ? null : _resetSdkLink, child: const Text('Reset SDK link')),
+            if (!_connected && !_unverifiedSdkConnection) FilledButton.icon(onPressed: _busy || _connectionPhase.startsWith('Connecting') ? null : _autoDiscover,
+              icon: const Icon(Icons.bluetooth_searching), label: const Text('Connect G1 / V03 PRO')),
+            if (_connected) TextButton.icon(onPressed: _busy ? null : _refreshGlassBattery, icon: const Icon(Icons.refresh, size: 16), label: const Text('Refresh battery')),
+            if (_connected) TextButton.icon(onPressed: _busy || _videoCommandSent || _voiceSessionActive ? null : _resetSdkLink, icon: const Icon(Icons.link_off), label: const Text('Disconnect G1 before G2 test')),
             const SizedBox(height: 12),
             Row(children: [
               const SizedBox(width: 62),
@@ -1325,25 +1331,11 @@ class _EbolaAionCameraProbeState extends State<EbolaAionCameraProbe> with Widget
               EbolaMediaVolume(active: widget.active),
             ]),
             const Text('Media volume • Bluetooth audio or phone speaker', style: TextStyle(color: _muted, fontSize: 10)),
-            if (!_connected && _unverifiedSdkConnection)
-              OutlinedButton(onPressed: _busy ? null : _resetSdkLink, child: const Text('Reset SDK link')),
-            if (!_connected && !_unverifiedSdkConnection) FilledButton.icon(onPressed: _busy || _connectionPhase.startsWith('Connecting') ? null : _autoDiscover,
-              icon: const Icon(Icons.bluetooth_searching), label: const Text('Connect G1 / V03 PRO')),
-            OutlinedButton.icon(
-              onPressed: _busy || _connected || _unverifiedSdkConnection || _connectionPhase.startsWith('Connecting') ? null : () => _openGatt(g2Only: true),
-              icon: const Icon(Icons.bluetooth_searching), label: const Text('EBOLA G2 PRO • \$500 • CONNECT TEST')),
-            const Text('G2 test: BLE, battery and hardware report; direct media capture pending verification.', style: TextStyle(color: _muted, fontSize: 11)),
-            if (_connected) TextButton.icon(onPressed: _busy ? null : _refreshGlassBattery, icon: const Icon(Icons.refresh, size: 16), label: const Text('Refresh battery')),
-            if (_connected) TextButton.icon(onPressed: _busy || _videoCommandSent || _voiceSessionActive ? null : _resetSdkLink, icon: const Icon(Icons.link_off), label: const Text('Disconnect G1 before G2 test')),
           ])),
-        const SizedBox(height: 12), SwitchListTile(contentPadding: const EdgeInsets.symmetric(horizontal: 4),
-          title: const Text('Allow camera & media'), subtitle: const Text('Your permission is required for this session', style: TextStyle(fontSize: 11)),
-          value: _cameraConsent, onChanged: _busy || _videoCommandSent ? null : _setCameraConsent),
-        Row(children: [_captureTile('Photo', Icons.camera_alt_outlined, canCapture ? _photo : null),
-          _captureTile('AI photo', Icons.auto_awesome, canCapture ? _photoAi : null),
-          _captureTile(_videoCommandSent ? 'Stop video' : 'Video', _videoCommandSent ? Icons.stop_circle_outlined : Icons.videocam_outlined,
-            canCapture ? (_videoCommandSent ? _stopGlassVideo : _startGlassVideo) : null),
-          _captureTile(_voiceSessionActive ? 'Voice on' : 'Voice', Icons.mic_none, canCapture ? _voiceCommand : null)]),
+        const SizedBox(height: 8),
+        if (_userNotice != null) Text(_userNotice!, style: const TextStyle(color: _muted)),
+        if (_videoCommandSent) const Text('Video start requested • recording not confirmed', style: TextStyle(color: _muted)),
+        const SizedBox(height: 10), _neonGallery(),
         const SizedBox(height: 8), SwitchListTile(contentPadding: const EdgeInsets.symmetric(horizontal: 4),
           title: const Text('HEY EBOLA • Hands-free'), subtitle: Text(!_connected ? 'Connect glasses first' : !_cameraConsent ? 'Enable camera & media first' : _voiceStatus),
           value: _voiceSessionActive, onChanged: (_voiceStarting || (!canCapture && !_voiceSessionActive)) ? null : (_) => _voiceCommand()),
@@ -1371,12 +1363,12 @@ class _EbolaAionCameraProbeState extends State<EbolaAionCameraProbe> with Widget
         ),
         if (_voiceSessionActive) Text(_voiceListening ? 'Microphone listening • 5 minute session' : 'Waiting for next voice command', style: const TextStyle(color: _neon)),
         const Text('Enable once; keep this screen open. Phone speech service may process audio. No background listening. Commands use the selected available language. KRISHNA voice auto-send requires separate permission. Listening pauses during replies.', style: TextStyle(color: _muted, fontSize: 11)),
-        const SizedBox(height: 12),
-        SizedBox(width: double.infinity, child: FilledButton.icon(onPressed: canCapture && !_videoCommandSent ? _importMedia : null,
-          icon: const Icon(Icons.cloud_download_outlined), label: Text(_busy ? 'Working…' : 'Sync glass media'))),
-        if (_videoCommandSent) const Text('Video start requested • recording not confirmed', style: TextStyle(color: _muted)),
-        if (_userNotice != null) Padding(padding: const EdgeInsets.only(top: 8), child: Text(_userNotice!, style: const TextStyle(color: _muted))),
-        const SizedBox(height: 22), _neonGallery(),
+        const Divider(),
+            OutlinedButton.icon(
+              onPressed: _busy || _connected || _unverifiedSdkConnection || _connectionPhase.startsWith('Connecting') ? null : () => _openGatt(g2Only: true),
+              icon: const Icon(Icons.bluetooth_searching), label: const Text('EBOLA G2 PRO • \$500 • CONNECT TEST')),
+            const Text('G2 test: BLE, battery and hardware report; direct media capture pending verification.', style: TextStyle(color: _muted, fontSize: 11)),
+
       ])));
   }
 
@@ -1419,6 +1411,8 @@ class _EbolaAionCameraProbeState extends State<EbolaAionCameraProbe> with Widget
 
       appBar: AppBar(leading: IconButton(icon: const Icon(Icons.arrow_back), onPressed: () => setState(() => _showDiagnostics = false)), title: const Text('Device support')),
       body: ListView(padding: const EdgeInsets.all(16), children: [
+        FilledButton.icon(onPressed: () => setState(() => _showDiagnostics = false),
+          icon: const Icon(Icons.camera_alt), label: const Text('OPEN GLASS CAMERA CONTROLS')),
         const Text('Physical smart-glasses camera only - no laptop or phone camera.'),
         const Text('Development test. Photo command sent is NOT proof of media receipt.'),
         OutlinedButton.icon(
