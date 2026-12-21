@@ -51,26 +51,36 @@ class _MemberLanding extends StatefulWidget {
 
 class _MemberLandingState extends State<_MemberLanding> {
   bool _opening = false;
-  Future<void> _enter(EbolaAccountEntry entry) async {
+  void _openEbolape() {
+    if (!mounted) return;
+    Navigator.of(context).push(MaterialPageRoute<void>(
+      builder: (_) => const _WebPage(title: 'EBOLAPE', url: 'https://www.ebolape.com')));
+  }
+
+  Future<void> _enter(EbolaAccountEntry entry, {bool openGlass = false}) async {
     if (_opening) return;
     _opening = true;
     try {
       final member = await Navigator.of(context).push<EbolaHealthSession>(
-        MaterialPageRoute(builder: (_) => EbolaAccountWeb(entry: entry)));
+        MaterialPageRoute(builder: (_) => EbolaAccountWeb(entry: entry,
+          autoOpenNative: true, onEbolape: _openEbolape)));
       if (!mounted || member == null) return;
       await Navigator.of(context).push<void>(
-        MaterialPageRoute(builder: (_) => _Shell(initialMember: member)));
+        MaterialPageRoute(builder: (_) => _Shell(initialMember: member, initialGlass: openGlass)));
     } finally { _opening = false; }
   }
 
   @override Widget build(BuildContext context) => EbolaSimpleEntry(
     onLogin: () => unawaited(_enter(EbolaAccountEntry.login)),
     onSignup: () => unawaited(_enter(EbolaAccountEntry.signup)),
+    onGlass: () => unawaited(_enter(EbolaAccountEntry.login, openGlass: true)),
+    onEbolape: _openEbolape,
   );
 }
 
 class _Shell extends StatefulWidget {
-  const _Shell({required this.initialMember});
+  const _Shell({required this.initialMember, this.initialGlass = false});
+  final bool initialGlass;
   final EbolaHealthSession initialMember;
   @override State<_Shell> createState() => _ShellState();
 }
@@ -147,6 +157,13 @@ class _ShellState extends State<_Shell> with WidgetsBindingObserver {
     super.initState();
     _member = widget.initialMember;
     _memberStatus = 'Verified from member profile at entry.';
+    // The direct Glass shortcut arrives ONLY with a freshly verified member.
+    // Reuse the original single SDK owner; no alternate scanner or connection.
+    if (widget.initialGlass) {
+      _cameraOwner = widget.initialMember.userCode;
+      _cameraOpened = true;
+      _cameraVisible = true;
+    }
     WidgetsBinding.instance.addObserver(this);
     _ticker = Timer.periodic(const Duration(seconds: 1), (_) {
       if (mounted && _tracking && _tab == 0) setState(() {});
@@ -302,7 +319,10 @@ class _ShellState extends State<_Shell> with WidgetsBindingObserver {
   void _homeService(String title) {
     if (title == 'EBOLA VOICE') { _openEbolaVoice(); return; }
     if (title == 'Private Vault') { setState(() => _tab=4); return; }
+    // Keep the original local camera gallery distinct from the encrypted server gallery.
     if (title == 'Gallery') { _openCamera(); return; }
+    if (title == 'Secure Gallery') { _workspace(EbolaWorkspaceStart.gallery); return; }
+    if (title == 'XR Education') { _web('XR Education', 'https://ebolascan.online/xreducation.php'); return; }
     if (title == 'Face AI') { unawaited(_openHealth('face')); return; }
     if (title == 'Drive360') { unawaited(_openHealth('driver')); return; }
     if (title == 'Mirror360') { unawaited(_openHealth('mirror')); return; }

@@ -10,7 +10,7 @@ class NeonUiTest(unittest.TestCase):
   self.assertIn('if (_showDiagnostics) return _diagnosticScreen(context);',s)
  def test_home_health_and_marketplace_routes(self):
   s=(root/'ebola_aion_red_white_app.dart').read_text()
-  self.assertIn('https://www.ebolascan.online/arvrmarketplace.php',s)
+  self.assertIn('https://ebolascan.online/arvrmarketplace.php',s)
   self.assertIn('Widget _healthPage()',s)
   self.assertIn('Not measured',s)
   self.assertIn('Heart rate',s)

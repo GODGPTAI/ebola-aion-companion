@@ -1,4 +1,4 @@
-name: EBOLA V07 APK - Glass Voice and Spatial Intent
+name: EBOLAVERSE V09 APK - Full Native Glass and Companion Merge
 on:
   workflow_dispatch:
   push:
@@ -42,6 +42,8 @@ jobs:
           grep -nE 'moyoung_glasses_ble_plugin|flutter_blue_plus|permission_handler' pubspec.yaml
           echo 'Camera methods:'
           grep -nE 'startScan\(|bleScanEveStm|connect\(ConnectBean|takePhoto\(|startVideo\(|stopVideo\(|downloadMediaFilesToDir' lib/ebola_aion_camera_probe.dart
+      - name: Verify preserved V04 native camera and V09 dashboard source
+        run: python3 -m unittest discover -s tools -p 'test_*.py'
       - name: Verify local Glass-to-3D selection bridge
         run: node tools/test_spatial_bridge.cjs
       - name: Verify native voice and existing intent catalogue
@@ -109,7 +111,7 @@ jobs:
       - name: Upload APK only after successful build
         uses: actions/upload-artifact@v4
         with:
-          name: EBOLA_V07_GLASS_VOICE_XR_Debug_APK_NOT_HARDWARE_VERIFIED
+          name: EBOLAVERSE_V09_FULL_NATIVE_Debug_APK_NOT_HARDWARE_VERIFIED
           path: build/app/outputs/flutter-apk/EBOLAVERSE.apk
           if-no-files-found: error
           retention-days: 7

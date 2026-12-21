@@ -26,6 +26,17 @@ class EbolaAionHomeV2 extends StatelessWidget {
     color: _bg,
     child: ListView(padding: const EdgeInsets.fromLTRB(12, 12, 12, 30), children: [
       _header(), const SizedBox(height: 12),
+      // Restore prominent controls above the account and health sections.
+      _action('AI GLASS CONNECT', Icons.bluetooth_connected, onGlasses),
+      const SizedBox(height: 8),
+      _action('EBOLAPE · TRAVEL & SERVICES', Icons.travel_explore, () => onService('EBOLAPE')),
+      const SizedBox(height: 8),
+      _action('KRISHNA AI · FLOATING CHAT & ATTACH', Icons.auto_awesome, onMainchat),
+      const SizedBox(height: 8),
+      _action('SECURE GALLERY · ALL FILES', Icons.folder_special_outlined, () => onService('Secure Gallery')),
+      const SizedBox(height: 8),
+      _action('XR EDUCATION · 3D / AR / VR', Icons.view_in_ar, () => onService('XR Education')),
+      const SizedBox(height: 12),
       if (memberCard != null) ...[memberCard!, const SizedBox(height: 12)],
       _action('PRIVATE CAMERA • KYC • PRESCRIPTION', Icons.lock_person_outlined, () => onService('Private Vault')),
       const SizedBox(height: 14),

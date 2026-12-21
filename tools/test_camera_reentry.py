@@ -7,8 +7,12 @@ PROBE = (ROOT / 'ebola_aion_camera_probe.dart').read_text()
 
 class CameraReentryTest(unittest.TestCase):
     def test_reopen_does_not_create_a_new_sdk_owner(self):
-        method = SHELL.split('void _openCamera() {',1)[1].split('void _web(',1)[0]
+        method = SHELL.split('Future<void> _openCamera() async {',1)[1].split('void _web(',1)[0]
         self.assertNotIn('Navigator.of(context).push',method)
+        self.assertIn('await _syncMember()',method)
+        self.assertIn('if (!mounted || _member == null) return;',method)
+        self.assertIn('_cameraOwner != _member!.userCode',method)
+        self.assertIn('_cameraOwner = _member!.userCode',method)
         self.assertIn('IndexedStack(',SHELL)
         self.assertIn('EbolaAionCameraProbe(active: _cameraVisible',SHELL)
     def test_hidden_screen_cannot_listen_or_start_voice(self):

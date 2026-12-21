@@ -1,4 +1,4 @@
-// EBOLA V05: simple member entry; no SDK, camera or profile access on landing.
+// EBOLAVERSE V08: restore visible companion and EBOLAPE entry; member authorization stays server-verified.
 import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -24,16 +24,20 @@ bool ebolaMemberWebUrl(String value) {
 bool ebolaMemberDashboardUrl(String value) =>
     ebolaMemberWebUrl(value) && Uri.parse(value).path == '/dashboard.php';
 
-/// The only two actions on the initial screen.
+/// Public login/signup and explicit access to existing companion services.
 class EbolaSimpleEntry extends StatelessWidget {
   const EbolaSimpleEntry({
     super.key,
     required this.onLogin,
     required this.onSignup,
+    this.onGlass,
+    this.onEbolape,
   });
 
   final VoidCallback onLogin;
   final VoidCallback onSignup;
+  final VoidCallback? onGlass;
+  final VoidCallback? onEbolape;
 
   @override
   Widget build(BuildContext context) => Scaffold(
@@ -80,7 +84,7 @@ class EbolaSimpleEntry extends StatelessWidget {
                             textAlign: TextAlign.center,
                             style: TextStyle(color: _dark, fontSize: 12,
                                 letterSpacing: 2, fontWeight: FontWeight.w700)),
-                        const SizedBox(height: 46),
+                        const SizedBox(height: 28),
                         SizedBox(
                           width: double.infinity,
                           child: FilledButton.icon(
@@ -114,6 +118,10 @@ class EbolaSimpleEntry extends StatelessWidget {
                             ),
                           ),
                         ),
+                        if (onGlass != null || onEbolape != null) ...[
+                          const SizedBox(height: 14),
+                          EbolaCompanionAccess(onGlass: onGlass, onEbolape: onEbolape),
+                        ],
                       ],
                     ),
                   ),
@@ -125,11 +133,48 @@ class EbolaSimpleEntry extends StatelessWidget {
       );
 }
 
+/// Visible, reusable navigation controls (no connection claim or auth bypass).
+class EbolaCompanionAccess extends StatelessWidget {
+  const EbolaCompanionAccess({super.key, this.onGlass, this.onEbolape,
+    this.busy = false});
+  final VoidCallback? onGlass, onEbolape;
+  final bool busy;
+
+  @override
+  Widget build(BuildContext context) => Column(
+    crossAxisAlignment: CrossAxisAlignment.stretch,
+    children: [
+      if (onGlass != null)
+        FilledButton.icon(
+          key: const Key('companion-glass-connect'),
+          onPressed: busy ? null : onGlass,
+          icon: const Icon(Icons.bluetooth_connected),
+          label: Text(busy ? 'Verifying member…' : 'AI Glass Connect'),
+          style: FilledButton.styleFrom(backgroundColor: _red,
+            foregroundColor: Colors.white, padding: const EdgeInsets.symmetric(vertical: 14)),
+        ),
+      if (onGlass != null && onEbolape != null) const SizedBox(height: 8),
+      if (onEbolape != null)
+        OutlinedButton.icon(
+          key: const Key('companion-ebolape'),
+          onPressed: busy ? null : onEbolape,
+          icon: const Icon(Icons.flight_takeoff),
+          label: const Text('EBOLAPE · Travel & Services'),
+          style: OutlinedButton.styleFrom(foregroundColor: _red,
+            padding: const EdgeInsets.symmetric(vertical: 14)),
+        ),
+    ],
+  );
+}
+
 /// Same WebView handles login/signup and their authenticated web destination.
 /// A dashboard URL is navigation, NOT proof of a member session.
 /// Native entry requires the pre-existing trusted profile authorization screen.
 class EbolaAccountWeb extends StatefulWidget {
-  const EbolaAccountWeb({super.key, required this.entry, this.workspace, this.glassVoice});
+  const EbolaAccountWeb({super.key, required this.entry, this.workspace, this.glassVoice,
+    this.autoOpenNative = false, this.onEbolape});
+  final bool autoOpenNative;
+  final VoidCallback? onEbolape;
   final EbolaGlassVoiceSession? glassVoice;
   final EbolaAccountEntry entry;
   final EbolaWorkspaceStart? workspace;
@@ -143,6 +188,7 @@ class _EbolaAccountWebState extends State<EbolaAccountWeb> {
   bool _loading = true;
   bool _onDashboard = false;
   bool _openingNative = false;
+  bool _autoNativeAttempted = false;
   String? _notice;
   int _generation = 0;
   String? _sessionHost;
@@ -346,8 +392,15 @@ class _EbolaAccountWebState extends State<EbolaAccountWeb> {
           unawaited(_openWorkspace(gallery: widget.workspace == EbolaWorkspaceStart.gallery));
         }
       }
-      // Do not redirect /dashboard.php to member_profile.php; keep server content
-      // available even when the separate companion profile service is unavailable.
+      // Just once at initial entry, verify the native member profile. Never
+      // treat a dashboard URL alone as a verified member or interrupt voice/chat.
+      if (_onDashboard && widget.autoOpenNative && widget.workspace == null &&
+          widget.glassVoice == null && !_autoNativeAttempted && !_openingNative) {
+        _autoNativeAttempted = true;
+        WidgetsBinding.instance.addPostFrameCallback((_) {
+          if (mounted && _visible && run == _generation) unawaited(_openNative());
+        });
+      }
     } catch (_) {
       if (!mounted || run != _generation) return;
       _timeout?.cancel();
@@ -387,16 +440,17 @@ class _EbolaAccountWebState extends State<EbolaAccountWeb> {
   }
 
   Future<void> _openNative() async {
-    if (_openingNative || !_onDashboard || _loading) return;
+    if (!_visible || widget.workspace != null || _openingNative || !_onDashboard || _loading) return;
+    _autoNativeAttempted = true;
     setState(() => _openingNative = true);
     try {
       final current = await _web.currentUrl();
-      if (!mounted || current == null || !ebolaMemberDashboardUrl(current) || _loading) return;
+      if (!_visible || current == null || !_sameSessionHost(current) || !ebolaMemberDashboardUrl(current) || _loading) return;
       final host = Uri.parse(current).host;
       final member = await Navigator.of(context).push<EbolaHealthSession>(
         MaterialPageRoute(builder: (_) => EbolaHealthAuth(profileOnly: true, profileHost: host)),
       );
-      if (!mounted) return;
+      if (!_visible) return;
       if (member != null) {
         // The existing authorization route parses a server-verified identity.
         Navigator.of(context).pop(member);
@@ -458,6 +512,15 @@ class _EbolaAccountWebState extends State<EbolaAccountWeb> {
     body: SafeArea(
       child: Column(children: [
         if (_loading) const LinearProgressIndicator(color: _red),
+        if (_onDashboard && widget.workspace == null)
+          Padding(
+            padding: const EdgeInsets.fromLTRB(12, 8, 12, 6),
+            child: EbolaCompanionAccess(
+              onGlass: () => unawaited(_openNative()),
+              onEbolape: widget.onEbolape,
+              busy: _openingNative || _loading,
+            ),
+          ),
         if (_notice != null)
           Material(
             color: const Color(0xFFFFF1F3),

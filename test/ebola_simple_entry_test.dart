@@ -29,6 +29,36 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
+  testWidgets('restored front shows direct Glass and EBOLAPE actions on small phones', (tester) async {
+    final actions = <String>[];
+    await tester.binding.setSurfaceSize(const Size(320, 568));
+    addTearDown(() => tester.binding.setSurfaceSize(null));
+    await tester.pumpWidget(MaterialApp(home: EbolaSimpleEntry(
+      onLogin: () => actions.add('login'), onSignup: () => actions.add('signup'),
+      onGlass: () => actions.add('glass'), onEbolape: () => actions.add('ebolape'),
+    )));
+    for (final entry in ['simple-front-login', 'simple-front-signup',
+        'companion-glass-connect', 'companion-ebolape']) {
+      final finder = find.byKey(Key(entry));
+      expect(finder, findsOneWidget);
+      await tester.ensureVisible(finder);
+      await tester.tap(finder);
+      await tester.pump();
+    }
+    expect(actions, ['login', 'signup', 'glass', 'ebolape']);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('member verification disables companion shortcuts while busy', (tester) async {
+    var calls = 0;
+    await tester.pumpWidget(MaterialApp(home: Scaffold(body: EbolaCompanionAccess(
+      onGlass: () => calls++, onEbolape: () => calls++, busy: true,
+    ))));
+    await tester.tap(find.byKey(const Key('companion-glass-connect')));
+    await tester.tap(find.byKey(const Key('companion-ebolape')));
+    expect(calls, 0);
+  });
+
   test('trusted website URL and dashboard path checks reject lookalikes', () {
     for (final u in [
       'https://ebolascan.online/dashboard.php',
