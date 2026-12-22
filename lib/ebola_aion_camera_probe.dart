@@ -1,3 +1,4 @@
+import 'ebola_g1_rtsp_probe.dart';
 import 'ebola_gatt_inspector.dart';
 import 'ebola_glass_capture_panel.dart';
 import 'ebola_media_preview.dart'; // EBOLA_CAMERA_MEDIA_V1
@@ -717,6 +718,20 @@ class _EbolaAionCameraProbeState extends State<EbolaAionCameraProbe> with Widget
     });
   }
 
+  // EBOLA_G1_RTSP_PROBE_V1: explicit local diagnostic only.
+  Future<void> _openLiveCameraProbe() async {
+    if (_busy || !_connected || !_cameraConsent || _videoCommandSent ||
+        _voiceExecuting || _voiceStarting || !widget.active ||
+        (_aiPhotoDeadline?.isAfter(DateTime.now()) ?? false)) return;
+    await _run('G1 live camera test', () async {
+      if (_voiceSessionActive) await _stopVoiceSession('Voice paused during local RTSP test.');
+      if (!mounted || !_connected || !_cameraConsent || !widget.active) return;
+      await Navigator.of(context).push(MaterialPageRoute<void>(
+        builder: (_) => EbolaG1RtspProbe(device: _device,
+          allowed: () => mounted && _connected && _cameraConsent && widget.active)));
+    });
+  }
+
   // Device ACK and actual saved media must be verified separately.
   Future<void> _startGlassVideo() async {
     await _run('Start glasses video', () async {
@@ -1333,6 +1348,10 @@ class _EbolaAionCameraProbeState extends State<EbolaAionCameraProbe> with Widget
             const Text('Media volume • Bluetooth audio or phone speaker', style: TextStyle(color: _muted, fontSize: 10)),
           ])),
         const SizedBox(height: 8),
+        SizedBox(width: double.infinity, child: FilledButton.icon(
+          onPressed: canCapture && !_videoCommandSent && !_voiceStarting
+              ? _openLiveCameraProbe : null,
+          icon: const Icon(Icons.live_tv), label: const Text('G1 · LIVE CAMERA TEST'))),
         if (_userNotice != null) Text(_userNotice!, style: const TextStyle(color: _muted)),
         if (_videoCommandSent) const Text('Video start requested • recording not confirmed', style: TextStyle(color: _muted)),
         const SizedBox(height: 10), _neonGallery(),
@@ -1506,6 +1525,10 @@ class _EbolaAionCameraProbeState extends State<EbolaAionCameraProbe> with Widget
           child: const Text('4. SHOOT PHOTO - GLASS CAMERA')),
         FilledButton(onPressed: _busy || !_connected || !_cameraConsent ? null : _photoAi,
           child: const Text('4B. AI PHOTO - RECEIVE DIRECT IMAGE')),
+        FilledButton(
+          onPressed: !_busy && !_voiceExecuting && !_voiceStarting && _connected &&
+              _cameraConsent && !_videoCommandSent ? _openLiveCameraProbe : null,
+          child: const Text('G1 RTSP LIVE CAMERA TEST')),
         FilledButton(onPressed: _busy || !_connected || !_cameraConsent ? null : _importMedia,
           child: const Text('5. Download Glass Photo / Video')),
         const SizedBox(height: 12),
