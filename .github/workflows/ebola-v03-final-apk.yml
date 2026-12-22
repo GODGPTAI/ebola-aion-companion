@@ -2,7 +2,7 @@ name: EBOLAVERSE V10 APK - Recovered Glass Capture Panel
 on:
   workflow_dispatch:
   push:
-    branches: [glass-camera-integration]
+    branches: [glass-camera-integration, g1-rtsp-live-test]
     paths:
       - 'lib/**'
       - 'pubspec.yaml'
