@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:video_player/video_player.dart';
 import 'ebola_krishna_media_send.dart';
 import 'ebola_spatial_intelligence.dart';
+import 'ebola_contextual_workspace.dart';
 
 /// Local playback and explicit private Vault save; no background upload.
 class EbolaMediaPreview extends StatefulWidget {
@@ -50,7 +51,12 @@ class _EbolaMediaPreviewState extends State<EbolaMediaPreview> {
     return Scaffold(
       appBar: AppBar(title: Text(widget.isVideo ? 'Glass Video' : 'Glass Photo'),
           backgroundColor: const Color(0xFF151A26), foregroundColor: Colors.white,
-          actions: [IconButton(tooltip: 'Save media to encrypted private Vault', icon: const Icon(Icons.lock_person_outlined),
+          actions: [IconButton(tooltip: 'Contextual functions', icon: const Icon(Icons.auto_awesome), onPressed: () async {
+            await _player?.pause();
+            if (!context.mounted) return;
+            Navigator.of(context).push(MaterialPageRoute<void>(
+              builder: (_) => EbolaContextualWorkspace(initialGroup: widget.isVideo ? 'video' : 'photo')));
+          }), IconButton(tooltip: 'Save media to encrypted private Vault', icon: const Icon(Icons.lock_person_outlined),
             onPressed: () async {
               await _player?.pause();
               if (!context.mounted) return;

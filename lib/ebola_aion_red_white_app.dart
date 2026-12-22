@@ -1,3 +1,4 @@
+import 'ebola_contextual_workspace.dart';
 import 'ebola_my_ai_account_screen.dart'; // EBOLA_MY_AI_ACCOUNT_V1
 import 'ebola_aion_home_v2.dart'; // EBOLA_HOME_V2_WIRED
 // EBOLA AION / EBOLAPE — Red & White Companion Shell
@@ -533,6 +534,10 @@ class _ShellState extends State<_Shell> with WidgetsBindingObserver {
   );
 
   Widget _studioPage() => ListView(padding:const EdgeInsets.all(16),children:[
+    _PrimaryAction(label:'117 PHOTO • VIDEO • AUDIO FUNCTIONS', icon:Icons.auto_awesome,
+      onTap:()=>Navigator.of(context).push(MaterialPageRoute<void>(
+        builder: (_) => const EbolaContextualWorkspace()))),
+    const SizedBox(height:8),
     const _SectionHeader(title:'EBOLAVERSE',
       subtitle:'3D • AR • VR • XR • Intelligent shopping', icon:Icons.view_in_ar),
     _PrimaryAction(label:'CREATE 3D FROM PRODUCT / PHOTO', icon:Icons.view_in_ar,

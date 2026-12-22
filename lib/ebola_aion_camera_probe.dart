@@ -1,4 +1,6 @@
 import 'ebola_g1_rtsp_probe.dart';
+import 'ebola_glass_floating_workspace.dart';
+import 'ebola_contextual_workspace.dart';
 import 'ebola_gatt_inspector.dart';
 import 'ebola_glass_capture_panel.dart';
 import 'ebola_media_preview.dart'; // EBOLA_CAMERA_MEDIA_V1
@@ -69,6 +71,23 @@ class _EbolaAionCameraProbeState extends State<EbolaAionCameraProbe> with Widget
   int _rawBleCount = 0;
   bool _busy = false;
   bool _cameraConsent = false;
+  bool _autoVaultConsent = false;
+  final _floatingKey = GlobalKey<EbolaGlassFloatingWorkspaceState>();
+  final Set<String> _vaultQueued = {};
+  bool get _vaultAllowed => mounted && widget.active && _foreground &&
+      _connected && _cameraConsent && _autoVaultConsent &&
+      (widget.ownerCode?.isNotEmpty ?? false);
+  void _receiveForVault(Iterable<File> files) {
+    if (!_vaultAllowed) return;
+    final workspace = _floatingKey.currentState;
+    if (workspace == null) {
+      setState(() => _userNotice = 'Media remains local: secure workspace is unavailable.');
+      return;
+    }
+    for (final file in files) {
+      if (_vaultQueued.add(file.path)) workspace.enqueue(file);
+    }
+  }
   bool _showDiagnostics = false;
   bool _gattPageOpen = false;
 
@@ -145,7 +164,7 @@ class _EbolaAionCameraProbeState extends State<EbolaAionCameraProbe> with Widget
         if (_voiceSessionActive) unawaited(_stopVoiceSession('Bluetooth off. Voice stopped.'));
         if (mounted) setState(() {
           _connectionPhase = 'Bluetooth off';
-          _connected = false;
+          _connected = false; _autoVaultConsent = false;
           _requestedV03 = false;
           _unverifiedSdkConnection = false;
           _aiPhotoDeadline = null;
@@ -162,7 +181,13 @@ class _EbolaAionCameraProbeState extends State<EbolaAionCameraProbe> with Widget
   @override
   void didUpdateWidget(covariant EbolaAionCameraProbe oldWidget) {
     super.didUpdateWidget(oldWidget);
+    if (oldWidget.ownerCode != widget.ownerCode) {
+      _autoVaultConsent = false;
+      _vaultQueued.clear();
+      _importedPhotos.clear(); _importedVideos.clear();
+    }
     if (oldWidget.active && !widget.active) {
+      _autoVaultConsent = false;
       // Keep the verified SDK event listener and gallery, not the microphone.
       if (_voiceSessionActive) unawaited(_stopVoiceSession('Voice paused when camera closed.'));
     }
@@ -186,7 +211,11 @@ class _EbolaAionCameraProbeState extends State<EbolaAionCameraProbe> with Widget
 
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
-    _foreground = state == AppLifecycleState.resumed;
+    if (!mounted) return;
+    setState(() {
+      _foreground = state == AppLifecycleState.resumed;
+      if (!_foreground) _autoVaultConsent = false;
+    });
     if (state != AppLifecycleState.resumed) {
       if (_voiceSessionActive) unawaited(_stopVoiceSession('Voice paused when app left foreground.'));
       return;
@@ -339,7 +368,7 @@ class _EbolaAionCameraProbeState extends State<EbolaAionCameraProbe> with Widget
         if (!mounted) return;
         if (success && !_requestedV03) {
           setState(() {
-            _connected = false;
+            _connected = false; _autoVaultConsent = false;
             _unverifiedSdkConnection = true;
             _connectionPhase = 'SDK link exists; V03 identity not verified. Reset SDK link.';
           });
@@ -352,7 +381,7 @@ class _EbolaAionCameraProbeState extends State<EbolaAionCameraProbe> with Widget
           _connectionPhase = phase;
           if (success) { _connected = true; _unverifiedSdkConnection = false; }
           if (lost || code == mg.ConnectionState.connecting) {
-            _connected = false;
+            _connected = false; _autoVaultConsent = false;
             if (lost) { _batteryReport = 'Not queried'; _requestedV03 = false; _unverifiedSdkConnection = false; _videoCommandSent = false; _aiPhotoDeadline = null; _scanPhase = phase; }
           }
         });
@@ -423,6 +452,7 @@ class _EbolaAionCameraProbeState extends State<EbolaAionCameraProbe> with Widget
             _mediaStatus = 'AI photo received and decoded: ${bytes.length} bytes';
           });
           if (voicePhoto != null && !voicePhoto.isCompleted) voicePhoto.complete(file);
+          else _receiveForVault([file]);
           _log('AI PHOTO RECEIVED AND DECODED: ${bytes.length} bytes');
         } catch (error) {
           if (voicePhoto != null && !voicePhoto.isCompleted) voicePhoto.complete(null);
@@ -490,7 +520,7 @@ class _EbolaAionCameraProbeState extends State<EbolaAionCameraProbe> with Widget
           throw StateError('Only the V03 Pro camera is supported in this test');
         }
       _requestedV03 = true;
-      if (mounted) setState(() { _connected = false; _connectionPhase = 'Connecting - waiting for SDK confirmation'; });
+      if (mounted) setState(() { _connected = false; _autoVaultConsent = false; _connectionPhase = 'Connecting - waiting for SDK confirmation'; });
       ebolaGlassStatus.value = ebolaGlassStatus.value.copyWith(
         connected: false, connection: 'Awaiting SDK confirmation');
       try {
@@ -522,7 +552,7 @@ class _EbolaAionCameraProbeState extends State<EbolaAionCameraProbe> with Widget
     await _run('Reset SDK link', () async {
       _requestedV03 = false;
       setState(() {
-        _connected = false;
+        _connected = false; _autoVaultConsent = false;
         _unverifiedSdkConnection = false;
         _connectionPhase = 'Disconnecting current SDK link';
         _batteryReport = 'Not queried';
@@ -1088,7 +1118,7 @@ class _EbolaAionCameraProbeState extends State<EbolaAionCameraProbe> with Widget
   }
 
   void _setCameraConsent(bool value) {
-    setState(() { _cameraConsent = value; if (!value) _krishnaVoiceConsent = false; });
+    setState(() { _cameraConsent = value; if (!value) { _krishnaVoiceConsent = false; _autoVaultConsent = false; } });
     if (!value && _voiceSessionActive) unawaited(_stopVoiceSession('Camera consent revoked. Voice stopped.'));
   }
 
@@ -1145,9 +1175,10 @@ class _EbolaAionCameraProbeState extends State<EbolaAionCameraProbe> with Widget
   }
 
   Future<void> _importMedia() async {
+    final received = <File>[];
     await _run('Media import', () async {
       if (!_connected || !_cameraConsent) throw StateError('Connect and consent first');
-      // Local app-cache output only; do not send data to server from this probe.
+      // Existing local transfer; optional Vault delivery starts after Glass Wi-Fi shuts down.
       final dir = await Directory.systemTemp.createTemp('ebola_aion_glass_');
       _log('Starting glass Wi-Fi media sync');
       try {
@@ -1190,6 +1221,7 @@ class _EbolaAionCameraProbeState extends State<EbolaAionCameraProbe> with Widget
           if (photo) photos.add(file);
           if (video) videos.add(file);
         }
+        received.addAll(photos); received.addAll(videos);
         photos.sort((a, b) => b.statSync().modified.compareTo(a.statSync().modified));
         videos.sort((a, b) => b.statSync().modified.compareTo(a.statSync().modified));
         if (mounted) {
@@ -1203,14 +1235,15 @@ class _EbolaAionCameraProbeState extends State<EbolaAionCameraProbe> with Widget
           });
         }
         _log('LOCAL MEDIA FILES PRESENT: photos=${photos.length}, videos=${videos.length}; decoding not yet guaranteed');
-        _log('Media remains in temporary app storage and may be deleted by Android; no upload performed');
+        _log('Media imported to temporary app storage; Vault delivery requires separate consent');
       } catch (error) {
         _log('Media import failure: $error');
         rethrow;
       } finally {
-        try { await _device.disableWifi(); } catch (_) {}
+        try { await _device.disableWifi(); } catch (_) { received.clear(); }
       }
     });
+    if (mounted) _receiveForVault(received);
   }
 
   @override
@@ -1260,7 +1293,7 @@ class _EbolaAionCameraProbeState extends State<EbolaAionCameraProbe> with Widget
       if (_galleryFilter != 1) for (final video in _importedVideos) (video, true),
     ];
     return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-      Row(children: [const Expanded(child: Text('Gallery', style: TextStyle(fontSize: 24, fontWeight: FontWeight.w800))),
+      Row(children: [const Expanded(child: Text('Local transfer previews', style: TextStyle(fontSize: 20, fontWeight: FontWeight.w800))),
         Text('${_importedPhotos.length} photos • ${_importedVideos.length} videos', style: const TextStyle(color: _muted, fontSize: 12))]),
       const SizedBox(height: 10),
       Wrap(spacing: 8, children: [for (final entry in ['All', 'Photos', 'Videos'].asMap().entries)
@@ -1289,7 +1322,7 @@ class _EbolaAionCameraProbeState extends State<EbolaAionCameraProbe> with Widget
         }),
       const SizedBox(height: 12),
       Text(_mediaStatus, style: const TextStyle(color: _muted, fontSize: 11)),
-      const Text('Local session media • not uploaded or permanently stored', style: TextStyle(color: _muted, fontSize: 10)),
+      const Text('Local transfer previews • permanent files are in Secure Gallery', style: TextStyle(color: _muted, fontSize: 10)),
     ]);
   }
 
@@ -1322,7 +1355,12 @@ class _EbolaAionCameraProbeState extends State<EbolaAionCameraProbe> with Widget
       child: Scaffold(appBar: AppBar(leading: widget.onClose == null ? null : IconButton(icon: const Icon(Icons.arrow_back), onPressed: _handleBack), title: const Text('EBOLAVERSE • GLASS'), actions: [
         IconButton(tooltip: 'Device support', icon: const Icon(Icons.settings_outlined),
           onPressed: () { if (_voiceSessionActive) unawaited(_stopVoiceSession('Voice paused for support.')); setState(() => _showDiagnostics = true); }),
-      ]), bottomNavigationBar: controls, body: ListView(padding: const EdgeInsets.fromLTRB(16, 10, 16, 16), children: [
+      ]), bottomNavigationBar: controls, body: EbolaGlassFloatingWorkspace(
+        key: _floatingKey, enabled: widget.active && _foreground && _connected &&
+          (widget.ownerCode?.isNotEmpty ?? false),
+        saveAllowed: _vaultAllowed, ownerCode: widget.ownerCode,
+        onNotice: (notice) { if (mounted) setState(() => _userNotice = notice); },
+        child: ListView(padding: const EdgeInsets.fromLTRB(16, 10, 16, 16), children: [
         Container(padding: const EdgeInsets.all(18), decoration: BoxDecoration(
           gradient: const LinearGradient(colors: [Color(0xFFFFF2F4), Color(0xFFFFFFFF)], begin: Alignment.topLeft, end: Alignment.bottomRight),
           borderRadius: BorderRadius.circular(25), border: Border.all(color: _neon.withOpacity(.24))), child: Column(children: [
@@ -1354,7 +1392,24 @@ class _EbolaAionCameraProbeState extends State<EbolaAionCameraProbe> with Widget
           icon: const Icon(Icons.live_tv), label: const Text('G1 · LIVE CAMERA TEST'))),
         if (_userNotice != null) Text(_userNotice!, style: const TextStyle(color: _muted)),
         if (_videoCommandSent) const Text('Video start requested • recording not confirmed', style: TextStyle(color: _muted)),
-        const SizedBox(height: 10), _neonGallery(),
+        const SizedBox(height: 10),
+        OutlinedButton.icon(icon: const Icon(Icons.lock_outline),
+          label: const Text('SECURE GALLERY • ALL FILES'),
+          onPressed: () {
+            if (_voiceSessionActive) unawaited(_stopVoiceSession('Voice paused for Secure Gallery.'));
+            Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) =>
+              const EbolaAccountWeb(entry: EbolaAccountEntry.session, workspace: EbolaWorkspaceStart.gallery)));
+          }),
+        SwitchListTile(title: const Text('Save new Glass media to Secure Gallery'),
+          subtitle: const Text('Attach in the existing Mainchatbar and save to your private Vault. No automatic AI request.'),
+          value: _autoVaultConsent,
+          onChanged: _connected && _cameraConsent && (widget.ownerCode?.isNotEmpty ?? false)
+            ? (v) => setState(() => _autoVaultConsent = v) : null),
+        OutlinedButton.icon(icon: const Icon(Icons.auto_awesome),
+          label: const Text('117 CONTEXTUAL FUNCTIONS'),
+          onPressed: () => Navigator.of(context).push(MaterialPageRoute<void>(
+            builder: (_) => const EbolaContextualWorkspace()))),
+        _neonGallery(),
         const SizedBox(height: 8), SwitchListTile(contentPadding: const EdgeInsets.symmetric(horizontal: 4),
           title: const Text('HEY EBOLA • Hands-free'), subtitle: Text(!_connected ? 'Connect glasses first' : !_cameraConsent ? 'Enable camera & media first' : _voiceStatus),
           value: _voiceSessionActive, onChanged: (_voiceStarting || (!canCapture && !_voiceSessionActive)) ? null : (_) => _voiceCommand()),
@@ -1388,7 +1443,7 @@ class _EbolaAionCameraProbeState extends State<EbolaAionCameraProbe> with Widget
               icon: const Icon(Icons.bluetooth_searching), label: const Text('EBOLA G2 PRO • \$500 • CONNECT TEST')),
             const Text('G2 test: BLE, battery and hardware report; direct media capture pending verification.', style: TextStyle(color: _muted, fontSize: 11)),
 
-      ])));
+      ]))));
   }
 
   Widget _diagnosticScreen(BuildContext context) {
