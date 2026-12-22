@@ -314,13 +314,32 @@ class _EbolaAionCameraProbeState extends State<EbolaAionCameraProbe> with Widget
 
   Future<void> _run(String title, Future<void> Function() job) async {
     if (_busy) return;
+    // V11 observer: protect the original import method and its SDK calls.
+    final observeVault = title == 'Media import' && _vaultAllowed;
+    final ownerAtStart = widget.ownerCode;
+    final pathsBefore = observeVault
+        ? <String>{for (final f in _importedPhotos) f.path,
+            for (final f in _importedVideos) f.path}
+        : <String>{};
+    var completed = false;
     setState(() => _busy = true);
     try {
       await job();
+      completed = true;
     } catch (error) {
       _log('$title FAILED: $error');
     } finally {
       if (mounted) setState(() => _busy = false);
+    }
+    // The original job has returned from its Wi-Fi teardown attempt.
+    // The separate bridge requires its authenticated HTTPS connection and
+    // confirmed Vault receipt. Never retry a failed SDK command here.
+    if (observeVault && completed && _vaultAllowed &&
+        ownerAtStart == widget.ownerCode) {
+      _receiveForVault([
+        for (final f in [..._importedPhotos, ..._importedVideos])
+          if (!pathsBefore.contains(f.path)) f,
+      ]);
     }
   }
 
@@ -520,7 +539,7 @@ class _EbolaAionCameraProbeState extends State<EbolaAionCameraProbe> with Widget
           throw StateError('Only the V03 Pro camera is supported in this test');
         }
       _requestedV03 = true;
-      if (mounted) setState(() { _connected = false; _autoVaultConsent = false; _connectionPhase = 'Connecting - waiting for SDK confirmation'; });
+      if (mounted) setState(() { _connected = false; _connectionPhase = 'Connecting - waiting for SDK confirmation'; });
       ebolaGlassStatus.value = ebolaGlassStatus.value.copyWith(
         connected: false, connection: 'Awaiting SDK confirmation');
       try {
@@ -1118,8 +1137,13 @@ class _EbolaAionCameraProbeState extends State<EbolaAionCameraProbe> with Widget
   }
 
   void _setCameraConsent(bool value) {
-    setState(() { _cameraConsent = value; if (!value) { _krishnaVoiceConsent = false; _autoVaultConsent = false; } });
+    setState(() { _cameraConsent = value; if (!value) _krishnaVoiceConsent = false; });
     if (!value && _voiceSessionActive) unawaited(_stopVoiceSession('Camera consent revoked. Voice stopped.'));
+  }
+
+  void _setCameraConsentWithVault(bool value) {
+    if (!value) _autoVaultConsent = false;
+    _setCameraConsent(value);
   }
 
   void _openMedia(File file, bool video) {
@@ -1175,10 +1199,9 @@ class _EbolaAionCameraProbeState extends State<EbolaAionCameraProbe> with Widget
   }
 
   Future<void> _importMedia() async {
-    final received = <File>[];
     await _run('Media import', () async {
       if (!_connected || !_cameraConsent) throw StateError('Connect and consent first');
-      // Existing local transfer; optional Vault delivery starts after Glass Wi-Fi shuts down.
+      // Local app-cache output only; do not send data to server from this probe.
       final dir = await Directory.systemTemp.createTemp('ebola_aion_glass_');
       _log('Starting glass Wi-Fi media sync');
       try {
@@ -1221,7 +1244,6 @@ class _EbolaAionCameraProbeState extends State<EbolaAionCameraProbe> with Widget
           if (photo) photos.add(file);
           if (video) videos.add(file);
         }
-        received.addAll(photos); received.addAll(videos);
         photos.sort((a, b) => b.statSync().modified.compareTo(a.statSync().modified));
         videos.sort((a, b) => b.statSync().modified.compareTo(a.statSync().modified));
         if (mounted) {
@@ -1235,15 +1257,14 @@ class _EbolaAionCameraProbeState extends State<EbolaAionCameraProbe> with Widget
           });
         }
         _log('LOCAL MEDIA FILES PRESENT: photos=${photos.length}, videos=${videos.length}; decoding not yet guaranteed');
-        _log('Media imported to temporary app storage; Vault delivery requires separate consent');
+        _log('Media remains in temporary app storage and may be deleted by Android; no upload performed');
       } catch (error) {
         _log('Media import failure: $error');
         rethrow;
       } finally {
-        try { await _device.disableWifi(); } catch (_) { received.clear(); }
+        try { await _device.disableWifi(); } catch (_) {}
       }
     });
-    if (mounted) _receiveForVault(received);
   }
 
   @override
@@ -1344,7 +1365,7 @@ class _EbolaAionCameraProbeState extends State<EbolaAionCameraProbe> with Widget
       connected: _connected, consent: _cameraConsent,
       busy: _busy || _voiceExecuting || _voiceStarting, videoRequested: _videoCommandSent,
       voiceActive: _voiceSessionActive,
-      onConsent: _busy || _voiceExecuting || _voiceStarting || _videoCommandSent ? null : _setCameraConsent,
+      onConsent: _busy || _voiceExecuting || _voiceStarting || _videoCommandSent ? null : _setCameraConsentWithVault,
       onPhoto: _photo, onAiPhoto: _photoAi,
       onStartVideo: _startGlassVideo, onStopVideo: _stopGlassVideo,
       onSync: _importMedia, onVoice: _voiceCommand,
@@ -1403,7 +1424,7 @@ class _EbolaAionCameraProbeState extends State<EbolaAionCameraProbe> with Widget
         SwitchListTile(title: const Text('Save new Glass media to Secure Gallery'),
           subtitle: const Text('Attach in the existing Mainchatbar and save to your private Vault. No automatic AI request.'),
           value: _autoVaultConsent,
-          onChanged: _connected && _cameraConsent && (widget.ownerCode?.isNotEmpty ?? false)
+          onChanged: !_busy && _connected && _cameraConsent && (widget.ownerCode?.isNotEmpty ?? false)
             ? (v) => setState(() => _autoVaultConsent = v) : null),
         OutlinedButton.icon(icon: const Icon(Icons.auto_awesome),
           label: const Text('117 CONTEXTUAL FUNCTIONS'),
@@ -1511,7 +1532,7 @@ class _EbolaAionCameraProbeState extends State<EbolaAionCameraProbe> with Widget
               style: TextStyle(color: Color(0xFF555555), fontSize: 11)),
           ]))),
         SwitchListTile(title: const Text('Allow camera test for this session'),
-          value: _cameraConsent, onChanged: _setCameraConsent),
+          value: _cameraConsent, onChanged: _setCameraConsentWithVault),
         FilledButton(onPressed: _busy || _ready ? null : _initialize, child: const Text('1. Initialize Device SDK')),
         FilledButton(onPressed: _busy || !_ready || _connected || _connectionPhase.startsWith('Connecting') ? null : _scan, child: const Text('2. Find Glasses')),
         DropdownButton<String>(isExpanded: true,
